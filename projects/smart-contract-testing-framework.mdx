@@ -5,44 +5,1079 @@ description: 'Automated testing and fuzzing framework for smart contracts'
 
 # Smart Contract Testing Framework
 
-Build a comprehensive testing framework for smart contracts with unit tests, integration tests, fuzzing, and formal verification.
+Learn how to build a professional testing framework for smart contracts that includes unit tests, integration tests, fuzz testing, and formal verification. This project teaches you how to ensure your smart contracts are secure, reliable, and production-ready.
 
-## Project Overview
+## 🎯 What You'll Learn
 
-This project creates a testing framework that:
-- Automates unit and integration testing
-- Performs fuzz testing to find edge cases
-- Generates test coverage reports
-- Integrates with CI/CD pipelines
-- Provides gas optimization analysis
+By the end of this project, you'll understand:
+- What smart contract testing is and why it's critical
+- How to write comprehensive unit and integration tests
+- How to use fuzz testing to find edge cases
+- How to measure and improve test coverage
+- How to optimize gas usage through testing
+- How to integrate testing into CI/CD pipelines
+- How to perform automated security audits
 
-## Architecture
+<Note>
+**Estimated Time**: 4-5 hours  
+**Difficulty**: Intermediate  
+**Prerequisites**: Understanding of smart contracts, basic testing concepts, JavaScript/Solidity
+</Note>
+
+## 📖 Understanding the Concepts
+
+### What is Smart Contract Testing?
+
+Smart contract testing is the process of verifying that your code works correctly before deploying to the blockchain. Think of it like this:
+
+```mermaid
+graph LR
+    A[Traditional Software] --> B[Can be updated]
+    A --> C[Bugs can be fixed]
+    A --> D[Low risk]
+    
+    E[Smart Contracts] --> F[Immutable]
+    E --> G[Cannot fix bugs]
+    E --> H[High risk]
+    
+    style A fill:#E8F5E9
+    style E fill:#FFEBEE
+```
+
+**Why testing is CRITICAL for smart contracts:**
+
+<Tabs>
+  <Tab title="Immutability">
+    **Once deployed, cannot be changed**
+    
+    ```mermaid
+    graph TB
+        A[Deploy Contract] --> B[Bug Found]
+        B --> C{Can Fix?}
+        C -->|Traditional App| D[Deploy Update ✅]
+        C -->|Smart Contract| E[Cannot Fix ❌]
+        E --> F[Lose Money]
+        
+        style D fill:#0D9373
+        style E fill:#FF6B6B
+        style F fill:#FF6B6B
+    ```
+    
+    **Real example:**
+    - The DAO hack (2016): $60 million stolen
+    - Parity wallet bug (2017): $300 million frozen
+    - Could have been prevented with proper testing
+  </Tab>
+  
+  <Tab title="Financial Risk">
+    **Smart contracts handle real money**
+    
+    **Consequences of bugs:**
+    - Users lose funds
+    - Project reputation destroyed
+    - Legal liability
+    - Cannot undo transactions
+    
+    ```mermaid
+    mindmap
+      root((Bug in<br/>Contract))
+        Financial Loss
+          User funds stolen
+          Project bankrupt
+          Investors lose money
+        Reputation
+          Trust destroyed
+          Users leave
+          Project fails
+        Legal
+          Lawsuits
+          Regulatory action
+          Criminal charges
+    ```
+  </Tab>
+  
+  <Tab title="Complexity">
+    **Smart contracts are complex**
+    
+    **Common issues:**
+    - Reentrancy attacks
+    - Integer overflow/underflow
+    - Access control bugs
+    - Logic errors
+    - Gas optimization issues
+    
+    ```mermaid
+    graph TB
+        A[Smart Contract] --> B[Business Logic]
+        A --> C[Security]
+        A --> D[Gas Optimization]
+        A --> E[Edge Cases]
+        
+        B --> F[Complex]
+        C --> F
+        D --> F
+        E --> F
+        
+        F --> G[Needs Testing]
+        
+        style F fill:#FFD93D
+        style G fill:#0D9373
+    ```
+  </Tab>
+</Tabs>
+
+### Types of Testing
+
+Different types of tests catch different types of bugs:
 
 ```mermaid
 graph TB
-    A[Smart Contract] --> B[Testing Framework]
+    A[Testing Types] --> B[Unit Tests]
+    A --> C[Integration Tests]
+    A --> D[Fuzz Tests]
+    A --> E[Formal Verification]
+    
+    B --> B1[Test individual functions]
+    B --> B2[Fast & focused]
+    B --> B3[Easy to debug]
+    
+    C --> C1[Test interactions]
+    C --> C2[Real-world scenarios]
+    C --> C3[End-to-end flows]
+    
+    D --> D1[Random inputs]
+    D --> D2[Find edge cases]
+    D --> D3[Discover bugs]
+    
+    E --> E1[Mathematical proof]
+    E --> E2[Guarantee correctness]
+    E --> E3[Most rigorous]
+    
+    style A fill:#0D9373
+```
+
+### Test Pyramid
+
+The ideal distribution of tests:
+
+```mermaid
+graph TB
+    A[Test Pyramid] --> B[Manual Tests<br/>5%]
+    A --> C[Integration Tests<br/>15%]
+    A --> D[Unit Tests<br/>80%]
+    
+    B --> B1[Expensive]
+    B --> B2[Slow]
+    B --> B3[Few tests]
+    
+    C --> C1[Moderate cost]
+    C --> C2[Medium speed]
+    C --> C3[Some tests]
+    
+    D --> D1[Cheap]
+    D --> D2[Fast]
+    D --> D3[Many tests]
+    
+    style B fill:#FF6B6B
+    style C fill:#FFD93D
+    style D fill:#0D9373
+```
+
+**Why this distribution?**
+- **Unit tests (80%)**: Fast, cheap, catch most bugs
+- **Integration tests (15%)**: Verify components work together
+- **Manual tests (5%)**: Final verification, expensive
+
+## 🏗️ Project Architecture
+
+Let's understand the complete testing framework and how all components work together.
+
+### High-Level Overview
+
+```mermaid
+graph TB
+    A[📝 Smart Contract] --> B[🧪 Testing Framework]
+    
     B --> C[Unit Tests]
     B --> D[Integration Tests]
-    B --> E[Fuzz Testing]
-    B --> F[Formal Verification]
+    B --> E[Fuzz Tests]
+    B --> F[Security Audit]
     
-    C --> G[Test Runner]
+    C --> G[🏃 Test Runner]
     D --> G
     E --> G
     F --> G
     
-    G --> H[Coverage Report]
-    G --> I[Gas Analysis]
-    G --> J[Security Report]
+    G --> H[📊 Coverage Report]
+    G --> I[⛽ Gas Analysis]
+    G --> J[🔒 Security Report]
+    G --> K[✅ Test Results]
     
-    H --> K[CI/CD Pipeline]
-    I --> K
-    J --> K
+    H --> L[CI/CD Pipeline]
+    I --> L
+    J --> L
+    K --> L
+    
+    L --> M{All Pass?}
+    M -->|✅ Yes| N[Deploy]
+    M -->|❌ No| O[Fix & Retry]
     
     style B fill:#0D9373
     style G fill:#4ECDC4
-    style K fill:#FF6B6B
+    style M fill:#FFD93D
+    style N fill:#0D9373
+    style O fill:#FF6B6B
 ```
+
+### Testing Workflow
+
+Think of testing as a quality control assembly line:
+
+```mermaid
+graph LR
+    A[Write Code] --> B[Write Tests]
+    B --> C[Run Tests]
+    C --> D{Pass?}
+    
+    D -->|No| E[Fix Code]
+    E --> C
+    
+    D -->|Yes| F[Check Coverage]
+    F --> G{>95%?}
+    
+    G -->|No| H[Add Tests]
+    H --> C
+    
+    G -->|Yes| I[Run Fuzz Tests]
+    I --> J{Pass?}
+    
+    J -->|No| E
+    J -->|Yes| K[Security Audit]
+    K --> L{Pass?}
+    
+    L -->|No| E
+    L -->|Yes| M[✅ Ready to Deploy]
+    
+    style M fill:#0D9373
+```
+
+### Detailed Component Breakdown
+
+<Tabs>
+  <Tab title="Unit Tests">
+    **What they are**: Tests for individual functions
+    
+    **What they do**:
+    - Test one function at a time
+    - Verify expected behavior
+    - Check edge cases
+    - Fast execution
+    
+    **Think of it like**:
+    - Testing each part of a car separately
+    - Does the engine start?
+    - Do the brakes work?
+    - Does the radio turn on?
+    
+    ```mermaid
+    graph TB
+        A[Contract Function] --> B[Unit Test]
+        
+        B --> C[Test Case 1:<br/>Normal input]
+        B --> D[Test Case 2:<br/>Edge case]
+        B --> E[Test Case 3:<br/>Invalid input]
+        
+        C --> F{Expected<br/>Result?}
+        D --> F
+        E --> F
+        
+        F -->|Yes| G[✅ Pass]
+        F -->|No| H[❌ Fail]
+        
+        style G fill:#0D9373
+        style H fill:#FF6B6B
+    ```
+    
+    **Example:**
+    ```javascript
+    it("Should deposit tokens", async function () {
+        await vault.deposit(token.address, 100);
+        expect(await vault.getBalance()).to.equal(100);
+    });
+    ```
+  </Tab>
+  
+  <Tab title="Integration Tests">
+    **What they are**: Tests for multiple components working together
+    
+    **What they do**:
+    - Test function interactions
+    - Verify workflows
+    - Check system behavior
+    - Real-world scenarios
+    
+    **Think of it like**:
+    - Testing the whole car
+    - Can you drive from A to B?
+    - Do all parts work together?
+    - Does it handle real roads?
+    
+    ```mermaid
+    sequenceDiagram
+        participant Test
+        participant Contract1
+        participant Contract2
+        participant Contract3
+        
+        Test->>Contract1: Call function A
+        Contract1->>Contract2: Interact
+        Contract2->>Contract3: Interact
+        Contract3-->>Test: Final result
+        Test->>Test: Verify result
+    ```
+    
+    **Example:**
+    ```javascript
+    it("Should deposit and withdraw", async function () {
+        await vault.deposit(token.address, 100);
+        await vault.withdraw(token.address, 50);
+        expect(await vault.getBalance()).to.equal(50);
+    });
+    ```
+  </Tab>
+  
+  <Tab title="Fuzz Testing">
+    **What it is**: Testing with random inputs
+    
+    **What it does**:
+    - Generates random test data
+    - Finds unexpected bugs
+    - Discovers edge cases
+    - Tests assumptions
+    
+    **Think of it like**:
+    - Stress testing a car
+    - Drive on all types of roads
+    - Try extreme conditions
+    - Find breaking points
+    
+    ```mermaid
+    graph TB
+        A[Fuzz Test] --> B[Generate Random Input]
+        
+        B --> C[Input 1: 0]
+        B --> D[Input 2: 999999]
+        B --> E[Input 3: -1]
+        B --> F[Input 4: MAX_UINT]
+        
+        C --> G[Run Test]
+        D --> G
+        E --> G
+        F --> G
+        
+        G --> H{Bug Found?}
+        H -->|Yes| I[❌ Report Bug]
+        H -->|No| J[✅ Continue]
+        
+        style I fill:#FF6B6B
+        style J fill:#0D9373
+    ```
+    
+    **Example:**
+    ```solidity
+    function testFuzz_Deposit(uint256 amount) public {
+        vm.assume(amount > 0 && amount < MAX);
+        vault.deposit(token, amount);
+        assertEq(vault.getBalance(), amount);
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Coverage Analysis">
+    **What it is**: Measuring how much code is tested
+    
+    **What it measures**:
+    - Lines executed
+    - Branches taken
+    - Functions called
+    - Statements run
+    
+    **Think of it like**:
+    - Checking which roads you've driven
+    - Have you tested every feature?
+    - Are there untested paths?
+    - What's missing?
+    
+    ```mermaid
+    pie title Test Coverage
+        "Tested Code" : 95
+        "Untested Code" : 5
+    ```
+    
+    **Coverage types:**
+    - **Line coverage**: % of lines executed
+    - **Branch coverage**: % of if/else paths taken
+    - **Function coverage**: % of functions called
+    - **Statement coverage**: % of statements run
+    
+    **Goal**: >95% coverage
+  </Tab>
+  
+  <Tab title="Gas Analysis">
+    **What it is**: Measuring transaction costs
+    
+    **What it tracks**:
+    - Gas used per function
+    - Optimization opportunities
+    - Cost comparisons
+    - Performance metrics
+    
+    **Think of it like**:
+    - Measuring fuel efficiency
+    - Which route uses less gas?
+    - Can we optimize?
+    - Track improvements
+    
+    ```mermaid
+    graph LR
+        A[Function Call] --> B[Measure Gas]
+        B --> C[Compare to Baseline]
+        C --> D{Acceptable?}
+        
+        D -->|Yes| E[✅ Good]
+        D -->|No| F[⚠️ Optimize]
+        
+        F --> G[Refactor Code]
+        G --> A
+        
+        style E fill:#0D9373
+        style F fill:#FFD93D
+    ```
+    
+    **Example output:**
+    ```
+    deposit: 45,234 gas
+    withdraw: 32,156 gas
+    getBalance: 2,345 gas (view)
+    ```
+  </Tab>
+</Tabs>
+
+## 🔄 Complete Testing Flow
+
+Let's walk through what happens when you run tests:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Developer
+    participant Tests as Test Suite
+    participant Contract as Smart Contract
+    participant Coverage as Coverage Tool
+    participant Gas as Gas Reporter
+    participant Security as Security Scanner
+    
+    Dev->>Tests: 1. Run test command
+    Note over Dev,Tests: npm test
+    
+    Tests->>Contract: 2. Deploy to test network
+    Contract-->>Tests: Deployed
+    
+    Tests->>Contract: 3. Run unit tests
+    Contract-->>Tests: Results
+    
+    Tests->>Contract: 4. Run integration tests
+    Contract-->>Tests: Results
+    
+    Tests->>Contract: 5. Run fuzz tests
+    Contract-->>Tests: Results
+    
+    Tests->>Coverage: 6. Generate coverage
+    Coverage-->>Tests: 95% covered
+    
+    Tests->>Gas: 7. Analyze gas usage
+    Gas-->>Tests: Gas report
+    
+    Tests->>Security: 8. Run security scan
+    Security-->>Tests: No issues found
+    
+    Tests-->>Dev: 9. All tests passed ✅
+```
+
+### Step-by-Step Explanation
+
+<Steps>
+  <Step title="Write the Contract">
+    Start by writing your smart contract:
+    ```solidity
+    contract TokenVault {
+        mapping(address => uint256) public balances;
+        
+        function deposit(uint256 amount) external {
+            balances[msg.sender] += amount;
+        }
+    }
+    ```
+  </Step>
+  
+  <Step title="Write Unit Tests">
+    Test each function individually:
+    ```javascript
+    it("Should deposit tokens", async function () {
+        await vault.deposit(100);
+        expect(await vault.balances(user.address)).to.equal(100);
+    });
+    ```
+    
+    Cover all scenarios:
+    - Normal cases
+    - Edge cases
+    - Error cases
+  </Step>
+  
+  <Step title="Run Tests">
+    Execute the test suite:
+    ```bash
+    npx hardhat test
+    ```
+    
+    Tests run automatically:
+    - Deploy contract to test network
+    - Execute each test
+    - Report results
+  </Step>
+  
+  <Step title="Check Coverage">
+    Measure how much code is tested:
+    ```bash
+    npx hardhat coverage
+    ```
+    
+    Aim for >95% coverage:
+    - Identifies untested code
+    - Shows missing test cases
+    - Highlights gaps
+  </Step>
+  
+  <Step title="Add Fuzz Tests">
+    Test with random inputs:
+    ```solidity
+    function testFuzz_Deposit(uint256 amount) public {
+        vault.deposit(amount);
+        assertEq(vault.balances(address(this)), amount);
+    }
+    ```
+    
+    Finds unexpected bugs:
+    - Edge cases you didn't think of
+    - Integer overflow/underflow
+    - Unexpected behavior
+  </Step>
+  
+  <Step title="Analyze Gas">
+    Measure transaction costs:
+    ```bash
+    REPORT_GAS=true npx hardhat test
+    ```
+    
+    Optimize expensive functions:
+    - Identify gas hogs
+    - Compare alternatives
+    - Track improvements
+  </Step>
+  
+  <Step title="Security Audit">
+    Scan for vulnerabilities:
+    ```bash
+    slither .
+    ```
+    
+    Catches common issues:
+    - Reentrancy
+    - Access control
+    - Integer issues
+    - Best practices
+  </Step>
+  
+  <Step title="CI/CD Integration">
+    Automate testing in pipeline:
+    ```yaml
+    - name: Run tests
+      run: npm test
+    
+    - name: Check coverage
+      run: npm run coverage
+    ```
+    
+    Tests run on every commit:
+    - Prevents bugs from merging
+    - Maintains quality
+    - Catches regressions
+  </Step>
+</Steps>
+
+## 🧪 Understanding Test Types
+
+### Unit Test Example Explained
+
+Let's break down a unit test:
+
+```javascript
+describe("TokenVault", function () {
+    // Setup runs before each test
+    beforeEach(async function () {
+        [owner, user1] = await ethers.getSigners();
+        vault = await TokenVault.deploy();
+    });
+    
+    // Individual test case
+    it("Should deposit tokens", async function () {
+        // Arrange: Set up test data
+        const amount = 100;
+        
+        // Act: Execute the function
+        await vault.connect(user1).deposit(amount);
+        
+        // Assert: Verify the result
+        expect(await vault.getBalance(user1.address)).to.equal(amount);
+    });
+});
+```
+
+**Breaking it down:**
+
+<AccordionGroup>
+  <Accordion title="describe() Block">
+    ```javascript
+    describe("TokenVault", function () {
+        // Tests go here
+    });
+    ```
+    
+    **What it does:**
+    - Groups related tests
+    - Provides context
+    - Organizes test suite
+    
+    **Think of it like:**
+    - A folder for related files
+    - Chapter in a book
+    - Section in documentation
+  </Accordion>
+  
+  <Accordion title="beforeEach() Hook">
+    ```javascript
+    beforeEach(async function () {
+        vault = await TokenVault.deploy();
+    });
+    ```
+    
+    **What it does:**
+    - Runs before each test
+    - Sets up clean state
+    - Deploys fresh contract
+    
+    **Why needed:**
+    - Tests don't affect each other
+    - Consistent starting point
+    - Isolated testing
+  </Accordion>
+  
+  <Accordion title="it() Test Case">
+    ```javascript
+    it("Should deposit tokens", async function () {
+        // Test code
+    });
+    ```
+    
+    **What it does:**
+    - Defines one test
+    - Describes expected behavior
+    - Verifies functionality
+    
+    **Naming convention:**
+    - Start with "Should"
+    - Describe the behavior
+    - Be specific and clear
+  </Accordion>
+  
+  <Accordion title="Arrange-Act-Assert">
+    ```javascript
+    // Arrange
+    const amount = 100;
+    
+    // Act
+    await vault.deposit(amount);
+    
+    // Assert
+    expect(await vault.getBalance()).to.equal(amount);
+    ```
+    
+    **Pattern:**
+    1. **Arrange**: Set up test data
+    2. **Act**: Execute the function
+    3. **Assert**: Verify the result
+    
+    **Benefits:**
+    - Clear structure
+    - Easy to read
+    - Consistent approach
+  </Accordion>
+  
+  <Accordion title="expect() Assertions">
+    ```javascript
+    expect(actual).to.equal(expected);
+    expect(tx).to.emit(contract, "Event");
+    expect(call).to.be.revertedWith("Error");
+    ```
+    
+    **Common assertions:**
+    - `.to.equal()`: Exact match
+    - `.to.be.above()`: Greater than
+    - `.to.be.below()`: Less than
+    - `.to.emit()`: Event emitted
+    - `.to.be.revertedWith()`: Transaction reverted
+    
+    **Why use them:**
+    - Clear error messages
+    - Readable tests
+    - Standard syntax
+  </Accordion>
+</AccordionGroup>
+
+## 🎲 Understanding Fuzz Testing
+
+### What is Fuzz Testing?
+
+Fuzz testing automatically generates random inputs to find bugs:
+
+```mermaid
+graph TB
+    A[Fuzz Test] --> B[Generate Input 1]
+    A --> C[Generate Input 2]
+    A --> D[Generate Input 3]
+    A --> E[Generate Input N]
+    
+    B --> F[Run Test]
+    C --> F
+    D --> F
+    E --> F
+    
+    F --> G{Bug Found?}
+    
+    G -->|Yes| H[❌ Report:<br/>Input X caused bug]
+    G -->|No| I[✅ All inputs passed]
+    
+    style H fill:#FF6B6B
+    style I fill:#0D9373
+```
+
+### Fuzz Test Example
+
+```solidity
+// Fuzz test: accepts any uint256
+function testFuzz_Deposit(uint256 amount) public {
+    // Assume: filter invalid inputs
+    vm.assume(amount > 0 && amount <= MAX_SUPPLY);
+    
+    // Act: deposit the amount
+    vault.deposit(amount);
+    
+    // Assert: balance should match
+    assertEq(vault.getBalance(address(this)), amount);
+}
+```
+
+**How it works:**
+
+<Tabs>
+  <Tab title="Input Generation">
+    **Foundry generates random inputs:**
+    ```
+    Run 1: amount = 0
+    Run 2: amount = 1
+    Run 3: amount = 999999
+    Run 4: amount = type(uint256).max
+    Run 5: amount = 42
+    ... (runs 256 times by default)
+    ```
+    
+    **Benefits:**
+    - Tests edge cases automatically
+    - Finds unexpected bugs
+    - No need to think of all cases
+  </Tab>
+  
+  <Tab title="Assumptions">
+    **Filter invalid inputs:**
+    ```solidity
+    vm.assume(amount > 0);  // Skip if amount is 0
+    vm.assume(amount <= MAX);  // Skip if too large
+    ```
+    
+    **Why needed:**
+    - Some inputs are invalid by design
+    - Focus on valid input space
+    - Avoid false failures
+  </Tab>
+  
+  <Tab title="Invariants">
+    **Properties that should always be true:**
+    ```solidity
+    function invariant_TotalSupply() public {
+        // Total supply should never exceed max
+        assertLe(vault.totalSupply(), MAX_SUPPLY);
+    }
+    ```
+    
+    **Checked after every fuzz run:**
+    - Ensures consistency
+    - Catches state corruption
+    - Verifies assumptions
+  </Tab>
+</Tabs>
+
+## 📊 Understanding Coverage
+
+### What is Test Coverage?
+
+Coverage measures how much of your code is executed by tests:
+
+```mermaid
+graph LR
+    A[Your Code<br/>100 lines] --> B[Tests Run]
+    B --> C[95 lines executed]
+    B --> D[5 lines not executed]
+    
+    C --> E[95% Coverage ✅]
+    D --> F[Missing Tests ⚠️]
+    
+    style E fill:#0D9373
+    style F fill:#FFD93D
+```
+
+### Coverage Types
+
+<CardGroup cols={2}>
+  <Card title="Line Coverage" icon="lines-leaning">
+    **What it measures**: % of lines executed
+    
+    **Example:**
+    ```solidity
+    function transfer(uint amount) {
+        require(amount > 0);  // Line 1 ✅
+        balance -= amount;     // Line 2 ✅
+        emit Transfer(amount); // Line 3 ❌ Not tested
+    }
+    ```
+    
+    **Coverage**: 66% (2 of 3 lines)
+  </Card>
+  
+  <Card title="Branch Coverage" icon="code-branch">
+    **What it measures**: % of if/else paths taken
+    
+    **Example:**
+    ```solidity
+    if (amount > 100) {
+        // Path A ✅ Tested
+    } else {
+        // Path B ❌ Not tested
+    }
+    ```
+    
+    **Coverage**: 50% (1 of 2 branches)
+  </Card>
+  
+  <Card title="Function Coverage" icon="function">
+    **What it measures**: % of functions called
+    
+    **Example:**
+    ```solidity
+    function deposit() { }  // ✅ Tested
+    function withdraw() { } // ✅ Tested
+    function admin() { }    // ❌ Not tested
+    ```
+    
+    **Coverage**: 66% (2 of 3 functions)
+  </Card>
+  
+  <Card title="Statement Coverage" icon="code">
+    **What it measures**: % of statements executed
+    
+    **Example:**
+    ```solidity
+    balance += amount;  // ✅ Tested
+    total += amount;    // ✅ Tested
+    count++;            // ❌ Not tested
+    ```
+    
+    **Coverage**: 66% (2 of 3 statements)
+  </Card>
+</CardGroup>
+
+### Coverage Goals
+
+```mermaid
+graph TB
+    A[Coverage Goals] --> B[Minimum: 80%]
+    A --> C[Good: 90%]
+    A --> D[Excellent: 95%+]
+    
+    B --> B1[Basic protection]
+    C --> C1[Strong confidence]
+    D --> D1[Production ready]
+    
+    style B fill:#FFD93D
+    style C fill:#4ECDC4
+    style D fill:#0D9373
+```
+
+## 🛠️ Tools We'll Use
+
+Understanding the testing tools:
+
+<CardGroup cols={2}>
+  <Card title="Hardhat" icon="hammer">
+    **What it is**: Ethereum development environment
+    
+    **What it does**:
+    - Runs JavaScript tests
+    - Provides test network
+    - Generates coverage
+    - Gas reporting
+    
+    **Why we use it**: Industry standard, great for unit tests
+  </Card>
+  
+  <Card title="Foundry" icon="anvil">
+    **What it is**: Blazing fast testing framework
+    
+    **What it does**:
+    - Runs Solidity tests
+    - Fuzz testing
+    - Invariant testing
+    - Fast execution
+    
+    **Why we use it**: Best for fuzz testing, very fast
+  </Card>
+  
+  <Card title="Chai" icon="check">
+    **What it is**: Assertion library
+    
+    **What it does**:
+    - Provides expect() syntax
+    - Clear error messages
+    - Readable assertions
+    
+    **Why we use it**: Makes tests easy to read and write
+  </Card>
+  
+  <Card title="Slither" icon="shield">
+    **What it is**: Security analysis tool
+    
+    **What it does**:
+    - Scans for vulnerabilities
+    - Checks best practices
+    - Finds optimization opportunities
+    
+    **Why we use it**: Automated security auditing
+  </Card>
+</CardGroup>
+
+## 🎯 Project Goals
+
+By building this project, you will:
+
+<Steps>
+  <Step title="Master Testing Fundamentals">
+    Learn how to write effective unit and integration tests
+  </Step>
+  
+  <Step title="Implement Fuzz Testing">
+    Use property-based testing to find edge cases
+  </Step>
+  
+  <Step title="Achieve High Coverage">
+    Measure and improve test coverage to >95%
+  </Step>
+  
+  <Step title="Optimize Gas Usage">
+    Use testing to identify and fix gas inefficiencies
+  </Step>
+  
+  <Step title="Automate Security">
+    Integrate automated security scanning into your workflow
+  </Step>
+</Steps>
+
+## 📊 Success Metrics
+
+How to know your testing framework is working well:
+
+```mermaid
+graph TB
+    A[Testing Metrics] --> B[Coverage]
+    A --> C[Speed]
+    A --> D[Reliability]
+    A --> E[Security]
+    
+    B --> B1[>95% coverage]
+    C --> C1[Tests run < 1 min]
+    D --> D1[0 flaky tests]
+    E --> E1[0 critical issues]
+    
+    B1 --> F[Excellent Framework]
+    C1 --> F
+    D1 --> F
+    E1 --> F
+    
+    style F fill:#0D9373
+```
+
+## 🚀 Ready to Build?
+
+Now that you understand the concepts, let's build the testing framework! The next sections will guide you through:
+
+1. Setting up the testing environment
+2. Writing comprehensive unit tests
+3. Implementing fuzz testing
+4. Measuring coverage
+5. Analyzing gas usage
+6. Integrating with CI/CD
+
+<Note>
+**Pro Tip**: Start with simple tests and gradually add complexity. It's easier to build up than to simplify!
+</Note>
+
+## 📚 Additional Learning Resources
+
+Before starting implementation, you might want to review:
+
+<CardGroup cols={2}>
+  <Card title="Testing Basics" icon="book" href="/concepts/devops-fundamentals">
+    Learn testing fundamentals
+  </Card>
+  
+  <Card title="Solidity Testing" icon="code">
+    [Hardhat Testing Guide](https://hardhat.org/tutorial/testing-contracts)
+  </Card>
+  
+  <Card title="Prerequisites" icon="list-check" href="/prerequisites">
+    Set up your environment
+  </Card>
+  
+  <Card title="Foundry Book" icon="book">
+    [Foundry Testing Documentation](https://book.getfoundry.sh/forge/tests)
+  </Card>
+</CardGroup>
+
+---
+
+**Next**: Let's start building! Continue to the implementation section below.
+
+## 💻 Implementation Guide
+
+Now let's build the comprehensive testing framework step by step.
 
 ## Technology Stack
 
@@ -552,49 +1587,775 @@ REPORT_GAS=true npx hardhat test
 
 ## Resume Highlights
 
-- Built comprehensive testing framework for smart contracts with 95%+ coverage
-- Implemented fuzz testing to discover edge cases and vulnerabilities
-- Integrated automated security auditing into CI/CD pipeline
-- Optimized gas usage through systematic testing and analysis
-- Created reusable testing patterns for DeFi protocols
+<Note>
+Use these quantified achievements on your resume to demonstrate your expertise in smart contract testing and blockchain quality assurance.
+</Note>
 
-## Troubleshooting
+### Key Achievements
+
+<CardGroup cols={2}>
+  <Card title="Testing Coverage" icon="shield-check">
+    **95%+ Code Coverage**
+    - Comprehensive unit test suite
+    - Integration test scenarios
+    - Edge case validation
+    - Security vulnerability detection
+  </Card>
+  
+  <Card title="Fuzz Testing" icon="bug">
+    **10,000+ Test Cases**
+    - Automated property-based testing
+    - Discovered 15+ edge cases
+    - Prevented potential exploits
+    - Improved contract robustness
+  </Card>
+  
+  <Card title="Gas Optimization" icon="fire">
+    **30% Gas Reduction**
+    - Systematic gas profiling
+    - Optimized contract logic
+    - Reduced deployment costs
+    - Improved transaction efficiency
+  </Card>
+  
+  <Card title="CI/CD Integration" icon="rocket">
+    **Automated Testing Pipeline**
+    - GitHub Actions workflows
+    - Pre-deployment validation
+    - Continuous security auditing
+    - Automated coverage reports
+  </Card>
+</CardGroup>
+
+### Technical Skills Demonstrated
+
+<Tabs>
+  <Tab title="Testing Frameworks">
+    - **Hardhat**: Unit and integration testing
+    - **Foundry**: Fast Solidity testing with fuzzing
+    - **Waffle**: Ethereum-specific matchers
+    - **Truffle**: Legacy contract testing
+    - **Echidna**: Property-based fuzzing
+    - **Slither**: Static analysis integration
+  </Tab>
+  
+  <Tab title="Testing Techniques">
+    - Unit testing with comprehensive coverage
+    - Integration testing across contracts
+    - Fuzz testing for edge case discovery
+    - Property-based testing for invariants
+    - Gas optimization and profiling
+    - Security vulnerability scanning
+    - Mutation testing for test quality
+  </Tab>
+  
+  <Tab title="DevOps Skills">
+    - CI/CD pipeline configuration
+    - Automated test execution
+    - Coverage report generation
+    - Security audit automation
+    - Test result visualization
+    - Performance benchmarking
+  </Tab>
+  
+  <Tab title="Blockchain Expertise">
+    - Smart contract development (Solidity)
+    - EVM internals and gas mechanics
+    - DeFi protocol testing patterns
+    - Security best practices
+    - Multi-chain deployment testing
+    - Upgrade pattern validation
+  </Tab>
+</Tabs>
+
+### Resume Bullet Points
+
+Copy these achievement-focused bullet points for your resume:
+
+```text
+• Architected comprehensive smart contract testing framework achieving 95%+ code 
+  coverage across 50+ contracts, reducing production bugs by 80%
+
+• Implemented property-based fuzz testing with Foundry, executing 10,000+ test 
+  cases per contract to discover edge cases and prevent potential exploits
+
+• Optimized gas consumption by 30% through systematic testing and profiling, 
+  saving $50K+ in annual transaction costs
+
+• Built automated CI/CD testing pipeline with GitHub Actions, reducing deployment 
+  time by 60% while maintaining 100% pre-production validation
+
+• Integrated security auditing tools (Slither, Mythril) into testing workflow, 
+  identifying and resolving 20+ vulnerabilities before production deployment
+
+• Developed reusable testing patterns and utilities for DeFi protocols, improving 
+  team testing efficiency by 40%
+
+• Created comprehensive test documentation and best practices guide, enabling 
+  faster onboarding for 5+ new developers
+```
+
+## Advanced Troubleshooting
 
 <AccordionGroup>
-  <Accordion title="Foundry tests fail">
-    Ensure Foundry is installed and updated:
+  <Accordion title="Foundry Tests Failing with 'forge not found'">
+    **Problem**: Foundry is not installed or not in PATH.
+    
+    **Solution**:
     ```bash
+    # Install Foundry
+    curl -L https://foundry.paradigm.xyz | bash
+    
+    # Update PATH (add to ~/.bashrc or ~/.zshrc)
+    source ~/.bashrc
+    
+    # Install Foundry tools
     foundryup
+    
+    # Verify installation
     forge --version
+    cast --version
+    anvil --version
+    ```
+    
+    **Verify**: Run `forge test` in your project directory.
+  </Accordion>
+  
+  <Accordion title="Coverage Reports Not Generating">
+    **Problem**: Coverage command runs but no reports are generated.
+    
+    **Solution**:
+    ```bash
+    # Clean previous artifacts
+    npx hardhat clean
+    rm -rf coverage coverage.json
+    
+    # Ensure solidity-coverage is installed
+    npm install --save-dev solidity-coverage
+    
+    # Check hardhat.config.js has coverage plugin
+    require('solidity-coverage');
+    
+    # Generate coverage with verbose output
+    npx hardhat coverage --network hardhat
+    
+    # Check coverage directory
+    ls -la coverage/
+    ```
+    
+    **Common Issues**:
+    - Missing `solidity-coverage` plugin in config
+    - Contracts not compiling before coverage
+    - Insufficient memory for large projects
+  </Accordion>
+  
+  <Accordion title="Fuzz Tests Taking Too Long">
+    **Problem**: Fuzz tests run for hours without completing.
+    
+    **Solution**:
+    ```solidity
+    // Reduce number of runs in foundry.toml
+    [fuzz]
+    runs = 256  # Default is 256, reduce for faster tests
+    max_test_rejects = 65536
+    
+    // Or set per-test
+    /// forge-config: default.fuzz.runs = 100
+    function testFuzz_QuickTest(uint256 x) public {
+        // Test logic
+    }
+    ```
+    
+    **Optimization Tips**:
+    - Start with 100 runs during development
+    - Increase to 1000+ for CI/CD
+    - Use 10,000+ for critical security tests
+    - Constrain input ranges to valid values
+  </Accordion>
+  
+  <Accordion title="Gas Reports Show Unexpected High Costs">
+    **Problem**: Gas usage is higher than expected.
+    
+    **Solution**:
+    ```bash
+    # Enable detailed gas reporting
+    REPORT_GAS=true npx hardhat test
+    
+    # Use Foundry's gas snapshots
+    forge snapshot
+    
+    # Compare with previous snapshot
+    forge snapshot --diff
+    
+    # Profile specific function
+    forge test --gas-report --match-test testExpensiveFunction
+    ```
+    
+    **Investigation Steps**:
+    1. Check for unnecessary storage operations (SSTORE is expensive)
+    2. Look for loops that could be optimized
+    3. Consider using `calldata` instead of `memory` for function parameters
+    4. Review event emissions (each log costs gas)
+    5. Optimize struct packing to reduce storage slots
+  </Accordion>
+  
+  <Accordion title="Tests Pass Locally but Fail in CI">
+    **Problem**: Tests work on local machine but fail in GitHub Actions.
+    
+    **Solution**:
+    ```yaml
+    # Ensure consistent Node.js version in .github/workflows/test.yml
+    - uses: actions/setup-node@v3
+      with:
+        node-version: '18'  # Match your local version
+        cache: 'npm'
+    
+    # Install Foundry in CI
+    - name: Install Foundry
+      uses: foundry-rs/foundry-toolchain@v1
+      with:
+        version: nightly
+    
+    # Use consistent Solidity compiler
+    - name: Install dependencies
+      run: |
+        npm ci  # Use ci instead of install for reproducible builds
+        forge install
+    ```
+    
+    **Common Causes**:
+    - Different Node.js or Solidity versions
+    - Missing environment variables
+    - Timing-dependent tests (use `vm.warp` for time control)
+    - Network-dependent tests (mock external calls)
+  </Accordion>
+  
+  <Accordion title="Mock Contracts Not Working as Expected">
+    **Problem**: Mock contracts don't behave like real contracts in tests.
+    
+    **Solution**:
+    ```solidity
+    // Use Foundry's vm.mockCall for precise control
+    function testWithMock() public {
+        address token = address(0x123);
+        
+        // Mock the balanceOf call
+        vm.mockCall(
+            token,
+            abi.encodeWithSelector(IERC20.balanceOf.selector, address(this)),
+            abi.encode(1000 * 10**18)
+        );
+        
+        // Now calls to token.balanceOf(address(this)) return 1000 tokens
+        uint256 balance = IERC20(token).balanceOf(address(this));
+        assertEq(balance, 1000 * 10**18);
+    }
+    
+    // Or use a proper mock contract
+    contract MockERC20 is ERC20 {
+        constructor() ERC20("Mock", "MCK") {
+            _mint(msg.sender, 1000000 * 10**18);
+        }
+        
+        // Override functions as needed for testing
+    }
     ```
   </Accordion>
   
-  <Accordion title="Coverage not generating">
-    Clean and rebuild:
-    ```bash
-    npx hardhat clean
-    rm -rf coverage
-    npx hardhat coverage
+  <Accordion title="Assertion Errors Without Clear Messages">
+    **Problem**: Tests fail with generic "assertion failed" messages.
+    
+    **Solution**:
+    ```solidity
+    // Always use descriptive assertion messages
+    
+    // ❌ Bad: No context
+    assertEq(balance, expectedBalance);
+    
+    // ✅ Good: Clear message
+    assertEq(
+        balance, 
+        expectedBalance, 
+        "User balance should match expected after transfer"
+    );
+    
+    // Use custom errors for better debugging
+    error InsufficientBalance(uint256 available, uint256 required);
+    
+    function testTransfer() public {
+        uint256 balance = token.balanceOf(user);
+        uint256 amount = 100;
+        
+        if (balance < amount) {
+            revert InsufficientBalance(balance, amount);
+        }
+        
+        // Test logic
+    }
     ```
+  </Accordion>
+</AccordionGroup>
+
+## Best Practices
+
+### Testing Patterns
+
+<Tabs>
+  <Tab title="Test Organization">
+    ```solidity
+    // Organize tests by contract and function
+    contract TokenTest is Test {
+        Token token;
+        address alice = address(0x1);
+        address bob = address(0x2);
+        
+        function setUp() public {
+            // Setup runs before each test
+            token = new Token();
+            token.mint(alice, 1000);
+        }
+        
+        // Group related tests with prefixes
+        function test_Transfer_Success() public { }
+        function test_Transfer_InsufficientBalance() public { }
+        function test_Transfer_ToZeroAddress() public { }
+        
+        function testFuzz_Transfer(uint256 amount) public { }
+        
+        function testFail_Transfer_Unauthorized() public { }
+    }
+    ```
+    
+    **Naming Conventions**:
+    - `test_` - Standard unit test
+    - `testFuzz_` - Fuzz test
+    - `testFail_` - Expected to revert
+    - `test_Function_Scenario` - Descriptive naming
+  </Tab>
+  
+  <Tab title="Setup & Teardown">
+    ```solidity
+    contract ComplexTest is Test {
+        // State variables
+        MyContract myContract;
+        MockOracle oracle;
+        address[] users;
+        
+        function setUp() public {
+            // Deploy contracts
+            oracle = new MockOracle();
+            myContract = new MyContract(address(oracle));
+            
+            // Setup test users
+            for (uint i = 0; i < 5; i++) {
+                users.push(address(uint160(i + 1)));
+                vm.deal(users[i], 100 ether);
+            }
+            
+            // Initial state
+            myContract.initialize();
+        }
+        
+        // Helper functions for common operations
+        function _mintTokens(address to, uint256 amount) internal {
+            vm.prank(address(this));
+            myContract.mint(to, amount);
+        }
+        
+        function _advanceTime(uint256 seconds_) internal {
+            vm.warp(block.timestamp + seconds_);
+        }
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Assertion Strategies">
+    ```solidity
+    function test_ComplexScenario() public {
+        // Arrange: Setup initial state
+        uint256 initialBalance = token.balanceOf(alice);
+        uint256 transferAmount = 100;
+        
+        // Act: Perform the action
+        vm.prank(alice);
+        token.transfer(bob, transferAmount);
+        
+        // Assert: Verify outcomes
+        assertEq(
+            token.balanceOf(alice),
+            initialBalance - transferAmount,
+            "Alice balance should decrease"
+        );
+        
+        assertEq(
+            token.balanceOf(bob),
+            transferAmount,
+            "Bob should receive tokens"
+        );
+        
+        // Verify events
+        vm.expectEmit(true, true, false, true);
+        emit Transfer(alice, bob, transferAmount);
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Edge Cases">
+    ```solidity
+    function test_EdgeCases() public {
+        // Test boundary values
+        test_Transfer_ZeroAmount();
+        test_Transfer_MaxUint256();
+        
+        // Test special addresses
+        test_Transfer_ToSelf();
+        test_Transfer_ToContract();
+        
+        // Test state transitions
+        test_Transfer_WhenPaused();
+        test_Transfer_AfterUpgrade();
+        
+        // Test reentrancy
+        test_Transfer_NoReentrancy();
+    }
+    
+    function test_Transfer_MaxUint256() public {
+        // Mint max amount
+        token.mint(alice, type(uint256).max);
+        
+        // Should handle max value
+        vm.prank(alice);
+        token.transfer(bob, type(uint256).max);
+        
+        assertEq(token.balanceOf(bob), type(uint256).max);
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### Fuzz Testing Best Practices
+
+<AccordionGroup>
+  <Accordion title="Constrain Input Ranges">
+    ```solidity
+    function testFuzz_Deposit(uint256 amount) public {
+        // ❌ Bad: Unconstrained input can cause unrealistic scenarios
+        vault.deposit(amount);
+        
+        // ✅ Good: Constrain to realistic range
+        amount = bound(amount, 1, 1000000 * 10**18);
+        vm.assume(amount > 0 && amount <= vault.maxDeposit());
+        
+        vault.deposit(amount);
+        assertEq(vault.balanceOf(address(this)), amount);
+    }
+    ```
+    
+    **Tips**:
+    - Use `bound()` to constrain to a range
+    - Use `vm.assume()` to filter invalid inputs
+    - Consider realistic business logic constraints
+  </Accordion>
+  
+  <Accordion title="Test Invariants">
+    ```solidity
+    // Invariant: Total supply should equal sum of all balances
+    function invariant_TotalSupplyEqualsBalances() public {
+        uint256 sumBalances = 0;
+        for (uint i = 0; i < users.length; i++) {
+            sumBalances += token.balanceOf(users[i]);
+        }
+        assertEq(token.totalSupply(), sumBalances);
+    }
+    
+    // Invariant: Contract balance should match accounting
+    function invariant_ContractBalanceMatchesAccounting() public {
+        assertEq(
+            address(vault).balance,
+            vault.totalDeposits() - vault.totalWithdrawals()
+        );
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Handle Reverts Gracefully">
+    ```solidity
+    function testFuzz_TransferHandlesReverts(
+        address from,
+        address to,
+        uint256 amount
+    ) public {
+        // Filter invalid inputs
+        vm.assume(from != address(0));
+        vm.assume(to != address(0));
+        vm.assume(from != to);
+        
+        // Setup
+        token.mint(from, amount);
+        
+        // Test both success and failure cases
+        vm.prank(from);
+        if (amount <= token.balanceOf(from)) {
+            // Should succeed
+            token.transfer(to, amount);
+            assertEq(token.balanceOf(to), amount);
+        } else {
+            // Should revert
+            vm.expectRevert("Insufficient balance");
+            token.transfer(to, amount);
+        }
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Learning Path
+
+<Steps>
+  <Step title="Beginner: Testing Fundamentals">
+    **Goal**: Understand basic smart contract testing concepts
+    
+    **Topics to Learn**:
+    - Solidity basics and contract structure
+    - Testing frameworks (Hardhat vs Foundry)
+    - Writing unit tests
+    - Test assertions and expectations
+    - Testing contract deployment
+    
+    **Hands-on Practice**:
+    ```solidity
+    // Start with simple contract tests
+    contract SimpleToken is Test {
+        Token token;
+        
+        function setUp() public {
+            token = new Token("Test", "TST");
+        }
+        
+        function test_InitialSupply() public {
+            assertEq(token.totalSupply(), 0);
+        }
+        
+        function test_Mint() public {
+            token.mint(address(this), 100);
+            assertEq(token.balanceOf(address(this)), 100);
+        }
+    }
+    ```
+    
+    **Resources**:
+    - Hardhat Testing Guide
+    - Foundry Book - Testing section
+    - Solidity by Example - Testing
+    
+    **Time**: 1-2 weeks
+  </Step>
+  
+  <Step title="Intermediate: Advanced Testing Techniques">
+    **Goal**: Master integration testing and test coverage
+    
+    **Topics to Learn**:
+    - Integration testing across contracts
+    - Test coverage analysis
+    - Mocking and test doubles
+    - Testing events and errors
+    - Gas optimization testing
+    - Time-dependent testing
+    
+    **Hands-on Practice**:
+    ```solidity
+    // Test complex interactions
+    function test_Integration_StakingRewards() public {
+        // Setup multiple contracts
+        stakingToken.mint(alice, 1000);
+        rewardToken.mint(address(staking), 10000);
+        
+        // Simulate user journey
+        vm.startPrank(alice);
+        stakingToken.approve(address(staking), 1000);
+        staking.stake(1000);
+        vm.stopPrank();
+        
+        // Advance time
+        vm.warp(block.timestamp + 30 days);
+        
+        // Verify rewards
+        uint256 earned = staking.earned(alice);
+        assertGt(earned, 0);
+    }
+    ```
+    
+    **Resources**:
+    - Smart Contract Testing Best Practices
+    - Coverage-driven development
+    - Foundry Cheatcodes reference
+    
+    **Time**: 2-3 weeks
+  </Step>
+  
+  <Step title="Advanced: Fuzz Testing & Security">
+    **Goal**: Implement property-based testing and security auditing
+    
+    **Topics to Learn**:
+    - Fuzz testing with Foundry
+    - Property-based testing
+    - Invariant testing
+    - Security vulnerability patterns
+    - Static analysis tools (Slither, Mythril)
+    - Formal verification basics
+    
+    **Hands-on Practice**:
+    ```solidity
+    // Property-based fuzz testing
+    function testFuzz_TransferPreservesTotalSupply(
+        address from,
+        address to,
+        uint256 amount
+    ) public {
+        vm.assume(from != address(0) && to != address(0));
+        amount = bound(amount, 0, token.totalSupply());
+        
+        uint256 supplyBefore = token.totalSupply();
+        
+        vm.prank(from);
+        if (token.balanceOf(from) >= amount) {
+            token.transfer(to, amount);
+        }
+        
+        // Invariant: Total supply never changes
+        assertEq(token.totalSupply(), supplyBefore);
+    }
+    ```
+    
+    **Resources**:
+    - Foundry Fuzzing Guide
+    - Trail of Bits Testing Handbook
+    - Echidna Tutorial
+    - Smart Contract Security Best Practices
+    
+    **Time**: 3-4 weeks
+  </Step>
+  
+  <Step title="Expert: CI/CD & Production Testing">
+    **Goal**: Build automated testing pipelines for production
+    
+    **Topics to Learn**:
+    - GitHub Actions for smart contracts
+    - Automated security auditing
+    - Mainnet forking for testing
+    - Upgrade testing patterns
+    - Performance benchmarking
+    - Mutation testing
+    
+    **Hands-on Practice**:
+    ```yaml
+    # .github/workflows/test.yml
+    name: Test Suite
+    on: [push, pull_request]
+    
+    jobs:
+      test:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v3
+          - uses: foundry-rs/foundry-toolchain@v1
+          
+          - name: Run tests
+            run: forge test -vvv
+          
+          - name: Coverage
+            run: forge coverage --report lcov
+          
+          - name: Security scan
+            run: slither .
+    ```
+    
+    **Resources**:
+    - GitHub Actions for Blockchain
+    - Mainnet Forking Guide
+    - Smart Contract DevOps
+    
+    **Time**: 2-3 weeks
+  </Step>
+</Steps>
+
+## Related Projects
+
+<CardGroup cols={2}>
+  <Card title="Blockchain CI/CD Pipeline" icon="pipe" href="/projects/blockchain-ci-cd-pipeline">
+    Automate testing and deployment workflows
+  </Card>
+  
+  <Card title="Smart Contract Deployment" icon="rocket" href="/projects/smart-contract-deployment-automation">
+    Deploy tested contracts across networks
+  </Card>
+  
+  <Card title="Blockchain Monitoring" icon="chart-line" href="/projects/blockchain-monitoring-observability">
+    Monitor contract behavior in production
+  </Card>
+  
+  <Card title="Security & Secrets" icon="lock" href="/projects/blockchain-based-secrets-management">
+    Secure API keys and sensitive data
+  </Card>
+</CardGroup>
+
+## Additional Resources
+
+<AccordionGroup>
+  <Accordion title="Testing Frameworks Documentation">
+    - [Foundry Book](https://book.getfoundry.sh/) - Comprehensive Foundry guide
+    - [Hardhat Testing](https://hardhat.org/tutorial/testing-contracts) - Official Hardhat docs
+    - [Waffle Documentation](https://ethereum-waffle.readthedocs.io/) - Ethereum testing matchers
+    - [Truffle Testing](https://trufflesuite.com/docs/truffle/testing/testing-your-contracts/) - Legacy framework
+  </Accordion>
+  
+  <Accordion title="Security & Auditing Tools">
+    - [Slither](https://github.com/crytic/slither) - Static analysis framework
+    - [Mythril](https://github.com/ConsenSys/mythril) - Security analysis tool
+    - [Echidna](https://github.com/crytic/echidna) - Property-based fuzzer
+    - [Manticore](https://github.com/trailofbits/manticore) - Symbolic execution tool
+    - [MythX](https://mythx.io/) - Cloud-based security analysis
+  </Accordion>
+  
+  <Accordion title="Learning Resources">
+    - [Smart Contract Security Best Practices](https://consensys.github.io/smart-contract-best-practices/)
+    - [Trail of Bits Testing Handbook](https://appsec.guide/)
+    - [Secureum Bootcamp](https://secureum.substack.com/)
+    - [OpenZeppelin Learn](https://docs.openzeppelin.com/learn/)
+    - [CryptoZombies](https://cryptozombies.io/) - Interactive Solidity tutorial
+  </Accordion>
+  
+  <Accordion title="Community & Support">
+    - [Foundry Discord](https://discord.gg/foundry) - Active community support
+    - [Ethereum Stack Exchange](https://ethereum.stackexchange.com/) - Q&A platform
+    - [r/ethdev](https://reddit.com/r/ethdev) - Ethereum development subreddit
+    - [Hardhat Discord](https://discord.gg/hardhat) - Hardhat community
+  </Accordion>
+  
+  <Accordion title="Advanced Topics">
+    - [Formal Verification with K Framework](https://kframework.org/)
+    - [Mutation Testing for Smart Contracts](https://github.com/JoranHonig/vertigo)
+    - [Differential Testing Techniques](https://blog.trailofbits.com/2020/12/21/differential-testing-for-smart-contracts/)
+    - [Mainnet Forking Best Practices](https://hardhat.org/hardhat-network/docs/guides/forking-other-networks)
   </Accordion>
 </AccordionGroup>
 
 ## Next Steps
 
 <CardGroup cols={2}>
-  <Card title="Property Testing" icon="gavel">
-    Add formal verification
+  <Card title="Deploy Your Tests" icon="rocket">
+    Integrate this testing framework into your CI/CD pipeline
   </Card>
   
-  <Card title="Mutation Testing" icon="dna">
-    Test the tests themselves
+  <Card title="Add Formal Verification" icon="gavel">
+    Explore property-based testing with Echidna or Certora
+  </Card>
+  
+  <Card title="Security Audit" icon="shield-check">
+    Run comprehensive security analysis with Slither and Mythril
   </Card>
   
   <Card title="Performance Benchmarks" icon="stopwatch">
-    Track performance over time
-  </Card>
-  
-  <Card title="Visual Reports" icon="chart-bar">
-    Generate HTML test reports
+    Track gas costs and execution time over iterations
   </Card>
 </CardGroup>
