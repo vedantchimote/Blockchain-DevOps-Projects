@@ -1,0 +1,700 @@
+---
+title: 'DevOps Fundamentals'
+description: 'Core DevOps concepts and practices explained'
+---
+
+# DevOps Fundamentals
+
+DevOps is a culture, practice, and set of tools that combines software development (Dev) and IT operations (Ops) to shorten the development lifecycle and deliver high-quality software continuously.
+
+## What is DevOps?
+
+```mermaid
+graph LR
+    A[Development] --> B[DevOps Culture]
+    C[Operations] --> B
+    B --> D[Faster Delivery]
+    B --> E[Higher Quality]
+    B --> F[Better Collaboration]
+    B --> G[Continuous Improvement]
+    
+    style B fill:#0D9373
+    style D fill:#4ECDC4
+    style E fill:#4ECDC4
+    style F fill:#4ECDC4
+    style G fill:#4ECDC4
+```
+
+### Traditional vs DevOps Approach
+
+```mermaid
+graph TB
+    subgraph Traditional["Traditional Waterfall"]
+        A1[Requirements] --> A2[Design]
+        A2 --> A3[Development]
+        A3 --> A4[Testing]
+        A4 --> A5[Deployment]
+        A5 --> A6[Maintenance]
+        A6 -.->|Months/Years| A1
+    end
+    
+    subgraph DevOps["DevOps Cycle"]
+        B1[Plan] --> B2[Code]
+        B2 --> B3[Build]
+        B3 --> B4[Test]
+        B4 --> B5[Release]
+        B5 --> B6[Deploy]
+        B6 --> B7[Operate]
+        B7 --> B8[Monitor]
+        B8 -.->|Days/Weeks| B1
+    end
+    
+    style Traditional fill:#FF6B6B,opacity:0.3
+    style DevOps fill:#0D9373,opacity:0.3
+```
+
+## Core DevOps Principles
+
+### 1. Continuous Integration (CI)
+
+Automatically integrate code changes from multiple contributors:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Developer
+    participant Git as Git Repository
+    participant CI as CI Server
+    participant Tests as Test Suite
+    participant Notify as Notifications
+    
+    Dev->>Git: Push code
+    Git->>CI: Trigger build
+    CI->>CI: Compile code
+    CI->>Tests: Run tests
+    
+    alt Tests Pass
+        Tests-->>CI: ✅ Success
+        CI->>Notify: Notify success
+        Notify->>Dev: Build passed
+    else Tests Fail
+        Tests-->>CI: ❌ Failure
+        CI->>Notify: Notify failure
+        Notify->>Dev: Build failed
+        Dev->>Git: Fix and push
+    end
+```
+
+**Key Practices:**
+- Commit code frequently (multiple times per day)
+- Automated builds on every commit
+- Fast feedback (builds complete in minutes)
+- Fix broken builds immediately
+- Keep builds green (passing)
+
+### 2. Continuous Delivery (CD)
+
+Ensure code is always in a deployable state:
+
+```mermaid
+graph LR
+    A[Code Commit] --> B[Build]
+    B --> C[Unit Tests]
+    C --> D[Integration Tests]
+    D --> E[Security Scan]
+    E --> F[Package]
+    F --> G[Deploy to Staging]
+    G --> H[Acceptance Tests]
+    H --> I{Manual Approval}
+    I -->|Approved| J[Deploy to Production]
+    I -->|Rejected| K[Stop]
+    
+    style A fill:#0D9373
+    style J fill:#4ECDC4
+    style K fill:#FF6B6B
+```
+
+**Benefits:**
+- Reduced deployment risk
+- Faster time to market
+- Higher quality releases
+- Lower costs
+
+### 3. Continuous Deployment
+
+Automatically deploy every change that passes tests:
+
+```mermaid
+graph TB
+    A[Developer Commits] --> B[Automated Tests]
+    B --> C{All Tests Pass?}
+    C -->|Yes| D[Automated Deployment]
+    C -->|No| E[Notify Developer]
+    D --> F[Production]
+    F --> G[Monitoring]
+    G --> H{Issues Detected?}
+    H -->|Yes| I[Auto Rollback]
+    H -->|No| J[Success]
+    I --> E
+    
+    style D fill:#0D9373
+    style F fill:#4ECDC4
+    style I fill:#FF6B6B
+```
+
+## Infrastructure as Code (IaC)
+
+Managing infrastructure through code rather than manual processes:
+
+### Traditional vs IaC
+
+<Tabs>
+  <Tab title="Traditional Approach">
+    **Manual Infrastructure Setup:**
+    
+    ```mermaid
+    graph TB
+        A[Requirements] --> B[Manual Server Setup]
+        B --> C[Install Software]
+        C --> D[Configure Settings]
+        D --> E[Deploy Application]
+        
+        F[Documentation] -.->|Often Outdated| B
+        G[Human Error] -.->|Common| C
+        H[Inconsistency] -.->|Across Environments| D
+        
+        style G fill:#FF6B6B
+        style H fill:#FF6B6B
+    ```
+    
+    **Problems:**
+    - Time-consuming
+    - Error-prone
+    - Inconsistent environments
+    - Difficult to replicate
+    - Poor documentation
+  </Tab>
+  
+  <Tab title="IaC Approach">
+    **Code-Defined Infrastructure:**
+    
+    ```mermaid
+    graph TB
+        A[Infrastructure Code] --> B[Version Control]
+        B --> C[Automated Provisioning]
+        C --> D[Consistent Environments]
+        D --> E[Rapid Deployment]
+        
+        F[Terraform/Ansible] --> C
+        G[Repeatable] -.->|Always| D
+        H[Documented] -.->|In Code| A
+        
+        style C fill:#0D9373
+        style D fill:#0D9373
+        style E fill:#0D9373
+    ```
+    
+    **Benefits:**
+    - Fast and consistent
+    - Version controlled
+    - Easily replicated
+    - Self-documenting
+    - Testable
+  </Tab>
+</Tabs>
+
+### IaC Tools Comparison
+
+```mermaid
+graph TB
+    A[IaC Tools] --> B[Terraform]
+    A --> C[Ansible]
+    A --> D[CloudFormation]
+    A --> E[Pulumi]
+    
+    B --> B1[Multi-cloud]
+    B --> B2[Declarative]
+    B --> B3[State Management]
+    
+    C --> C1[Configuration]
+    C --> C2[Procedural]
+    C --> C3[Agentless]
+    
+    D --> D1[AWS Only]
+    D --> D2[Declarative]
+    D --> D3[Native Integration]
+    
+    E --> E1[Multi-cloud]
+    E --> E2[Real Programming Languages]
+    E --> E3[Modern Approach]
+    
+    style B fill:#0D9373
+    style C fill:#4ECDC4
+```
+
+## Containerization
+
+Package applications with their dependencies:
+
+### Container Architecture
+
+```mermaid
+graph TB
+    subgraph Host["Host Operating System"]
+        subgraph Docker["Docker Engine"]
+            C1[Container 1<br/>App + Dependencies]
+            C2[Container 2<br/>App + Dependencies]
+            C3[Container 3<br/>App + Dependencies]
+        end
+    end
+    
+    C1 --> I1[Image 1]
+    C2 --> I2[Image 2]
+    C3 --> I3[Image 3]
+    
+    style Docker fill:#0D9373,opacity:0.3
+    style C1 fill:#4ECDC4
+    style C2 fill:#4ECDC4
+    style C3 fill:#4ECDC4
+```
+
+### VM vs Container
+
+```mermaid
+graph TB
+    subgraph VM["Virtual Machines"]
+        H1[Hypervisor]
+        H1 --> V1[VM 1<br/>Guest OS<br/>App]
+        H1 --> V2[VM 2<br/>Guest OS<br/>App]
+        H1 --> V3[VM 3<br/>Guest OS<br/>App]
+        V1 -.->|Heavy<br/>GBs| VM
+        V2 -.->|Slow Start<br/>Minutes| VM
+    end
+    
+    subgraph Container["Containers"]
+        D1[Container Runtime]
+        D1 --> C1[Container 1<br/>App]
+        D1 --> C2[Container 2<br/>App]
+        D1 --> C3[Container 3<br/>App]
+        C1 -.->|Lightweight<br/>MBs| Container
+        C2 -.->|Fast Start<br/>Seconds| Container
+    end
+    
+    style Container fill:#0D9373,opacity:0.3
+    style VM fill:#FF6B6B,opacity:0.3
+```
+
+## Kubernetes Orchestration
+
+Manage containerized applications at scale:
+
+### Kubernetes Architecture
+
+```mermaid
+graph TB
+    subgraph Cluster["Kubernetes Cluster"]
+        subgraph Master["Control Plane"]
+            API[API Server]
+            SCHED[Scheduler]
+            CM[Controller Manager]
+            ETCD[etcd]
+        end
+        
+        subgraph Worker1["Worker Node 1"]
+            K1[Kubelet]
+            P1[Pod 1]
+            P2[Pod 2]
+        end
+        
+        subgraph Worker2["Worker Node 2"]
+            K2[Kubelet]
+            P3[Pod 3]
+            P4[Pod 4]
+        end
+        
+        API --> K1
+        API --> K2
+        SCHED --> API
+        CM --> API
+    end
+    
+    U[User] --> API
+    
+    style Master fill:#0D9373,opacity:0.3
+    style Worker1 fill:#4ECDC4,opacity:0.3
+    style Worker2 fill:#4ECDC4,opacity:0.3
+```
+
+**Key Concepts:**
+- **Pod**: Smallest deployable unit (one or more containers)
+- **Service**: Stable network endpoint for pods
+- **Deployment**: Manages pod replicas and updates
+- **Namespace**: Virtual cluster for resource isolation
+
+## Monitoring and Observability
+
+Understanding what's happening in your systems:
+
+### The Three Pillars
+
+```mermaid
+graph TB
+    A[Observability] --> B[Metrics]
+    A --> C[Logs]
+    A --> D[Traces]
+    
+    B --> B1[System Health]
+    B --> B2[Performance]
+    B --> B3[Resource Usage]
+    
+    C --> C1[Events]
+    C --> C2[Errors]
+    C --> C3[Audit Trail]
+    
+    D --> D1[Request Flow]
+    D --> D2[Latency]
+    D --> D3[Dependencies]
+    
+    style A fill:#0D9373
+    style B fill:#4ECDC4
+    style C fill:#4ECDC4
+    style D fill:#4ECDC4
+```
+
+### Monitoring Stack
+
+```mermaid
+graph LR
+    A[Applications] --> B[Metrics Exporter]
+    A --> C[Log Shipper]
+    A --> D[Trace Agent]
+    
+    B --> E[Prometheus]
+    C --> F[Elasticsearch]
+    D --> G[Jaeger]
+    
+    E --> H[Grafana]
+    F --> I[Kibana]
+    G --> J[Jaeger UI]
+    
+    H --> K[Dashboards]
+    I --> K
+    J --> K
+    
+    K --> L[Alerts]
+    L --> M[PagerDuty/Slack]
+    
+    style E fill:#0D9373
+    style F fill:#0D9373
+    style G fill:#0D9373
+```
+
+## CI/CD Pipeline Stages
+
+A typical pipeline includes multiple stages:
+
+```mermaid
+graph LR
+    A[Source] --> B[Build]
+    B --> C[Test]
+    C --> D[Security Scan]
+    D --> E[Package]
+    E --> F[Deploy Dev]
+    F --> G[Integration Test]
+    G --> H[Deploy Staging]
+    H --> I[Acceptance Test]
+    I --> J[Deploy Production]
+    
+    C -.->|Failed| Z[Notify & Stop]
+    D -.->|Vulnerabilities| Z
+    G -.->|Failed| Z
+    I -.->|Failed| Z
+    
+    style A fill:#0D9373
+    style J fill:#4ECDC4
+    style Z fill:#FF6B6B
+```
+
+### Stage Details
+
+<AccordionGroup>
+  <Accordion title="1. Source">
+    **Purpose**: Retrieve code from version control
+    
+    **Actions**:
+    - Clone repository
+    - Checkout specific branch/commit
+    - Download dependencies
+    
+    **Tools**: Git, GitHub, GitLab, Bitbucket
+  </Accordion>
+  
+  <Accordion title="2. Build">
+    **Purpose**: Compile and package application
+    
+    **Actions**:
+    - Compile source code
+    - Resolve dependencies
+    - Create artifacts
+    
+    **Tools**: Maven, Gradle, npm, webpack
+  </Accordion>
+  
+  <Accordion title="3. Test">
+    **Purpose**: Verify code quality and functionality
+    
+    **Actions**:
+    - Unit tests
+    - Integration tests
+    - Code coverage analysis
+    
+    **Tools**: JUnit, pytest, Jest, Mocha
+  </Accordion>
+  
+  <Accordion title="4. Security Scan">
+    **Purpose**: Identify vulnerabilities
+    
+    **Actions**:
+    - Static code analysis
+    - Dependency scanning
+    - Container image scanning
+    
+    **Tools**: SonarQube, Snyk, Trivy
+  </Accordion>
+  
+  <Accordion title="5. Package">
+    **Purpose**: Create deployable artifacts
+    
+    **Actions**:
+    - Build Docker images
+    - Create deployment packages
+    - Tag versions
+    
+    **Tools**: Docker, Helm, npm
+  </Accordion>
+  
+  <Accordion title="6. Deploy">
+    **Purpose**: Release to environments
+    
+    **Actions**:
+    - Deploy to dev/staging/production
+    - Run smoke tests
+    - Update configuration
+    
+    **Tools**: Kubernetes, Terraform, Ansible
+  </Accordion>
+</AccordionGroup>
+
+## Deployment Strategies
+
+Different approaches to releasing software:
+
+### Blue-Green Deployment
+
+```mermaid
+graph TB
+    subgraph Current["Current State"]
+        LB1[Load Balancer] --> B1[Blue Environment<br/>v1.0 - Active]
+        LB1 -.->|Idle| G1[Green Environment<br/>v1.1 - Standby]
+    end
+    
+    subgraph After["After Switch"]
+        LB2[Load Balancer] -.->|Idle| B2[Blue Environment<br/>v1.0 - Standby]
+        LB2 --> G2[Green Environment<br/>v1.1 - Active]
+    end
+    
+    style B1 fill:#4ECDC4
+    style G2 fill:#0D9373
+```
+
+**Pros**: Instant rollback, zero downtime  
+**Cons**: Requires double infrastructure
+
+### Canary Deployment
+
+```mermaid
+graph TB
+    LB[Load Balancer]
+    LB -->|90%| V1[Version 1.0<br/>Stable]
+    LB -->|10%| V2[Version 1.1<br/>Canary]
+    
+    V2 --> M[Monitor Metrics]
+    M --> D{Healthy?}
+    D -->|Yes| I[Increase Traffic]
+    D -->|No| R[Rollback]
+    
+    I --> F[100% v1.1]
+    
+    style V2 fill:#FFD700
+    style F fill:#0D9373
+    style R fill:#FF6B6B
+```
+
+**Pros**: Gradual rollout, early issue detection  
+**Cons**: Complex routing, longer deployment
+
+### Rolling Deployment
+
+```mermaid
+graph LR
+    A[Start] --> B[Update Pod 1]
+    B --> C[Verify Pod 1]
+    C --> D[Update Pod 2]
+    D --> E[Verify Pod 2]
+    E --> F[Update Pod 3]
+    F --> G[Verify Pod 3]
+    G --> H[Complete]
+    
+    C -.->|Failed| R[Rollback]
+    E -.->|Failed| R
+    
+    style H fill:#0D9373
+    style R fill:#FF6B6B
+```
+
+**Pros**: No extra infrastructure, gradual  
+**Cons**: Mixed versions during deployment
+
+## GitOps Workflow
+
+Using Git as the single source of truth:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Developer
+    participant Git as Git Repository
+    participant CI as CI Pipeline
+    participant CD as CD System
+    participant K8s as Kubernetes
+    
+    Dev->>Git: Push code changes
+    Git->>CI: Trigger build
+    CI->>CI: Build & test
+    CI->>Git: Update deployment manifest
+    Git->>CD: Detect changes
+    CD->>K8s: Apply changes
+    K8s->>K8s: Deploy application
+    K8s-->>CD: Report status
+    CD-->>Git: Update status
+```
+
+**Principles:**
+1. Declarative configuration in Git
+2. Automated synchronization
+3. Git as source of truth
+4. Continuous reconciliation
+
+## Best Practices
+
+### 1. Version Everything
+
+```mermaid
+graph TB
+    A[Version Control] --> B[Application Code]
+    A --> C[Infrastructure Code]
+    A --> D[Configuration]
+    A --> E[Documentation]
+    A --> F[Scripts]
+    
+    B --> G[Git Repository]
+    C --> G
+    D --> G
+    E --> G
+    F --> G
+    
+    G --> H[Branching Strategy]
+    G --> I[Tagging]
+    G --> J[Pull Requests]
+    
+    style A fill:#0D9373
+    style G fill:#4ECDC4
+```
+
+### 2. Automate Everything
+
+```mermaid
+mindmap
+  root((Automation))
+    Testing
+      Unit Tests
+      Integration Tests
+      E2E Tests
+    Deployment
+      Build
+      Package
+      Release
+    Infrastructure
+      Provisioning
+      Configuration
+      Scaling
+    Monitoring
+      Alerts
+      Reports
+      Dashboards
+```
+
+### 3. Shift Left Security
+
+Move security earlier in the development process:
+
+```mermaid
+graph LR
+    A[Plan] --> B[Code]
+    B --> C[Build]
+    C --> D[Test]
+    D --> E[Deploy]
+    
+    A -.->|Threat Modeling| S1[Security]
+    B -.->|SAST| S1
+    C -.->|Dependency Scan| S1
+    D -.->|DAST| S1
+    E -.->|Runtime Protection| S1
+    
+    style S1 fill:#FF6B6B
+```
+
+## DevOps Metrics
+
+Measure what matters:
+
+### DORA Metrics
+
+```mermaid
+graph TB
+    A[DORA Metrics] --> B[Deployment Frequency]
+    A --> C[Lead Time for Changes]
+    A --> D[Time to Restore Service]
+    A --> E[Change Failure Rate]
+    
+    B --> B1[How often deploy?]
+    C --> C1[Commit to production?]
+    D --> D1[Recover from failure?]
+    E --> E1[% of failed deployments?]
+    
+    style A fill:#0D9373
+```
+
+**Elite Performers:**
+- Deploy multiple times per day
+- Lead time < 1 hour
+- Restore service < 1 hour
+- Change failure rate < 15%
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Blockchain Basics" icon="link" href="/concepts/blockchain-basics">
+    Learn blockchain fundamentals
+  </Card>
+  
+  <Card title="Integration Guide" icon="puzzle-piece" href="/concepts/blockchain-devops-integration">
+    Combine blockchain with DevOps
+  </Card>
+  
+  <Card title="Start Building" icon="rocket" href="/projects/blockchain-ci-cd-pipeline">
+    Build your first project
+  </Card>
+  
+  <Card title="Prerequisites" icon="list-check" href="/prerequisites">
+    Set up your environment
+  </Card>
+</CardGroup>

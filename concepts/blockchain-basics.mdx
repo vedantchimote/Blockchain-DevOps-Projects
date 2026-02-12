@@ -1,0 +1,481 @@
+---
+title: 'Blockchain Fundamentals'
+description: 'Understanding blockchain technology from the ground up'
+---
+
+# Blockchain Fundamentals
+
+Before diving into DevOps projects, let's understand what blockchain is and why it matters for modern infrastructure.
+
+## What is Blockchain?
+
+Blockchain is a distributed, immutable ledger that records transactions across multiple computers. Think of it as a digital notebook that:
+- Everyone can read
+- No one can erase or modify past entries
+- New entries require consensus from the network
+
+```mermaid
+graph LR
+    A[Block 1<br/>Genesis] --> B[Block 2<br/>Data + Hash]
+    B --> C[Block 3<br/>Data + Hash]
+    C --> D[Block 4<br/>Data + Hash]
+    D --> E[Block 5<br/>Data + Hash]
+    
+    style A fill:#0D9373
+    style E fill:#4ECDC4
+```
+
+## Core Concepts
+
+### 1. Blocks
+
+A block is a container of data that includes:
+
+```mermaid
+graph TB
+    A[Block Structure] --> B[Block Header]
+    A --> C[Transaction Data]
+    
+    B --> D[Previous Block Hash]
+    B --> E[Timestamp]
+    B --> F[Nonce]
+    B --> G[Merkle Root]
+    
+    C --> H[Transaction 1]
+    C --> I[Transaction 2]
+    C --> J[Transaction N]
+    
+    style A fill:#0D9373
+    style B fill:#4ECDC4
+    style C fill:#FF6B6B
+```
+
+**Components Explained:**
+- **Previous Block Hash**: Links to the previous block, creating the chain
+- **Timestamp**: When the block was created
+- **Nonce**: A number used in mining (Proof of Work)
+- **Merkle Root**: A hash of all transactions in the block
+- **Transaction Data**: The actual data being stored
+
+### 2. Transactions
+
+Transactions are the fundamental units of blockchain activity:
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Wallet
+    participant Network
+    participant Miners
+    participant Blockchain
+    
+    User->>Wallet: Initiate transaction
+    Wallet->>Wallet: Sign with private key
+    Wallet->>Network: Broadcast transaction
+    Network->>Miners: Add to mempool
+    Miners->>Miners: Validate & include in block
+    Miners->>Blockchain: Add new block
+    Blockchain->>User: Transaction confirmed
+```
+
+**Transaction Lifecycle:**
+1. **Creation**: User creates and signs transaction
+2. **Broadcasting**: Transaction sent to network
+3. **Validation**: Nodes verify transaction validity
+4. **Mining**: Transaction included in a block
+5. **Confirmation**: Block added to blockchain
+
+### 3. Consensus Mechanisms
+
+How the network agrees on the state of the blockchain:
+
+<Tabs>
+  <Tab title="Proof of Work (PoW)">
+    **How it works:**
+    - Miners compete to solve complex mathematical puzzles
+    - First to solve gets to add the next block
+    - Requires significant computational power
+    
+    **Used by:** Bitcoin, Ethereum (pre-merge)
+    
+    **Pros:**
+    - Highly secure
+    - Battle-tested
+    
+    **Cons:**
+    - Energy intensive
+    - Slower transaction speeds
+  </Tab>
+  
+  <Tab title="Proof of Stake (PoS)">
+    **How it works:**
+    - Validators stake cryptocurrency as collateral
+    - Selected to create blocks based on stake amount
+    - Much more energy efficient
+    
+    **Used by:** Ethereum 2.0, Cardano, Polkadot
+    
+    **Pros:**
+    - Energy efficient
+    - Faster transactions
+    
+    **Cons:**
+    - Newer, less tested
+    - Potential centralization
+  </Tab>
+  
+  <Tab title="Practical Byzantine Fault Tolerance (PBFT)">
+    **How it works:**
+    - Nodes vote on block validity
+    - Requires 2/3+ agreement
+    - No mining required
+    
+    **Used by:** Hyperledger Fabric
+    
+    **Pros:**
+    - Fast finality
+    - Energy efficient
+    
+    **Cons:**
+    - Limited scalability
+    - Requires known validators
+  </Tab>
+</Tabs>
+
+### 4. Smart Contracts
+
+Self-executing programs stored on the blockchain:
+
+```mermaid
+graph TB
+    A[Smart Contract] --> B[Code]
+    A --> C[State]
+    A --> D[Storage]
+    
+    B --> E[Functions]
+    B --> F[Events]
+    
+    C --> G[Variables]
+    C --> H[Balances]
+    
+    D --> I[Persistent Data]
+    
+    J[External Call] --> A
+    A --> K[Execution]
+    K --> L[State Change]
+    L --> M[Event Emission]
+    
+    style A fill:#0D9373
+    style K fill:#4ECDC4
+```
+
+**Key Characteristics:**
+- **Immutable**: Once deployed, code cannot be changed
+- **Deterministic**: Same input always produces same output
+- **Transparent**: Anyone can view the code
+- **Autonomous**: Executes automatically when conditions are met
+
+## Why Blockchain for DevOps?
+
+### Traditional DevOps Challenges
+
+```mermaid
+graph TB
+    A[Traditional Infrastructure] --> B[Centralized Control]
+    A --> C[Single Points of Failure]
+    A --> D[Mutable Audit Logs]
+    A --> E[Trust Dependencies]
+    
+    B --> F[❌ Limited Transparency]
+    C --> G[❌ Downtime Risk]
+    D --> H[❌ Log Tampering]
+    E --> I[❌ Vendor Lock-in]
+    
+    style F fill:#FF6B6B
+    style G fill:#FF6B6B
+    style H fill:#FF6B6B
+    style I fill:#FF6B6B
+```
+
+### Blockchain Solutions
+
+```mermaid
+graph TB
+    A[Blockchain DevOps] --> B[Decentralized]
+    A --> C[Redundant]
+    A --> D[Immutable Logs]
+    A --> E[Trustless]
+    
+    B --> F[✅ Full Transparency]
+    C --> G[✅ High Availability]
+    D --> H[✅ Tamper-Proof]
+    E --> I[✅ No Single Authority]
+    
+    style F fill:#0D9373
+    style G fill:#0D9373
+    style H fill:#0D9373
+    style I fill:#0D9373
+```
+
+## Real-World Use Cases
+
+### 1. Immutable Audit Trails
+
+Every deployment, configuration change, and access event recorded on-chain:
+
+```mermaid
+timeline
+    title Deployment History on Blockchain
+    2024-01-15 : Deploy v1.0.0 : Developer A : Testnet
+    2024-01-20 : Deploy v1.0.1 : Developer B : Testnet
+    2024-02-01 : Deploy v1.0.1 : DevOps Team : Production
+    2024-02-10 : Rollback to v1.0.0 : DevOps Team : Production
+    2024-02-12 : Deploy v1.1.0 : Developer A : Production
+```
+
+**Benefits:**
+- Cannot be altered or deleted
+- Provides complete history
+- Enables compliance and auditing
+- Tracks who did what and when
+
+### 2. Decentralized CI/CD
+
+Remove single points of failure in your deployment pipeline:
+
+```mermaid
+graph TB
+    subgraph Traditional
+        A1[Developer] --> B1[GitHub]
+        B1 --> C1[Jenkins Server]
+        C1 --> D1[Production]
+        C1 -.->|Single Point<br/>of Failure| E1[❌]
+    end
+    
+    subgraph Blockchain
+        A2[Developer] --> B2[Distributed Git]
+        B2 --> C2[Smart Contract]
+        C2 --> D2[Node 1]
+        C2 --> E2[Node 2]
+        C2 --> F2[Node 3]
+        D2 --> G2[Production]
+        E2 --> G2
+        F2 --> G2
+        G2 -.->|Redundant<br/>& Resilient| H2[✅]
+    end
+    
+    style E1 fill:#FF6B6B
+    style H2 fill:#0D9373
+```
+
+### 3. Cryptographic Verification
+
+Ensure deployed code matches approved code:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Developer
+    participant Git as Git Repository
+    participant BC as Blockchain
+    participant Prod as Production
+    
+    Dev->>Git: Push code
+    Git->>Git: Calculate hash
+    Git->>BC: Store hash on-chain
+    BC-->>Git: Hash recorded
+    
+    Note over Prod: Deployment Time
+    
+    Prod->>Git: Pull code
+    Git->>Prod: Send code
+    Prod->>Prod: Calculate hash
+    Prod->>BC: Verify hash
+    BC-->>Prod: Hash matches ✅
+    Prod->>Prod: Deploy code
+```
+
+## Key Terminology
+
+<AccordionGroup>
+  <Accordion title="Node">
+    A computer that participates in the blockchain network. Nodes:
+    - Store a copy of the blockchain
+    - Validate transactions
+    - Propagate information
+    - May participate in consensus
+  </Accordion>
+  
+  <Accordion title="Gas">
+    The fee required to execute operations on the blockchain:
+    - Measured in "gas units"
+    - Priced in cryptocurrency (e.g., Gwei for Ethereum)
+    - Prevents spam and infinite loops
+    - Compensates validators/miners
+  </Accordion>
+  
+  <Accordion title="Wallet">
+    Software that manages your blockchain keys:
+    - **Private Key**: Secret key that proves ownership
+    - **Public Key**: Derived from private key, shareable
+    - **Address**: Shortened version of public key
+    - Never share your private key!
+  </Accordion>
+  
+  <Accordion title="Mainnet vs Testnet">
+    **Mainnet**: The live, production blockchain
+    - Real cryptocurrency
+    - Permanent records
+    - Costs real money
+    
+    **Testnet**: A testing blockchain
+    - Free test cryptocurrency
+    - Safe for experimentation
+    - Can be reset
+    
+    Examples: Ethereum Mainnet, Sepolia Testnet, Mumbai Testnet
+  </Accordion>
+  
+  <Accordion title="IPFS (InterPlanetary File System)">
+    A distributed file storage system:
+    - Content-addressed (files identified by hash)
+    - Decentralized (no central server)
+    - Permanent (content persists as long as someone hosts it)
+    - Often used with blockchain for large data
+  </Accordion>
+</AccordionGroup>
+
+## Blockchain Networks Comparison
+
+| Feature | Ethereum | Polygon | Hyperledger Fabric |
+|---------|----------|---------|-------------------|
+| **Type** | Public | Public (L2) | Private/Permissioned |
+| **Consensus** | PoS | PoS | PBFT |
+| **Speed** | ~15 TPS | ~7,000 TPS | ~3,500 TPS |
+| **Cost** | High | Very Low | None (private) |
+| **Use Case** | DeFi, NFTs | Scalable dApps | Enterprise |
+| **Smart Contracts** | Solidity | Solidity | Chaincode (Go, JS) |
+
+## Understanding Gas and Transactions
+
+### Gas Calculation
+
+```mermaid
+graph LR
+    A[Transaction] --> B[Operations]
+    B --> C[Gas Units]
+    C --> D[Gas Price]
+    D --> E[Total Cost]
+    
+    B -.->|Simple transfer: 21,000| C
+    B -.->|Smart contract: 50,000+| C
+    
+    D -.->|Set by user| E
+    C -.->|Fixed per operation| E
+    
+    E -.->|Gas Units × Gas Price| F[Final Fee]
+    
+    style A fill:#0D9373
+    style F fill:#4ECDC4
+```
+
+**Example:**
+- Operation requires: 50,000 gas units
+- Gas price: 20 Gwei (0.00000002 ETH)
+- Total cost: 50,000 × 20 = 1,000,000 Gwei = 0.001 ETH
+
+### Transaction States
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending: Submit Transaction
+    Pending --> Confirmed: Included in Block
+    Pending --> Failed: Validation Error
+    Confirmed --> Finalized: Multiple Confirmations
+    Failed --> [*]
+    Finalized --> [*]
+    
+    note right of Pending
+        Waiting in mempool
+        Can be replaced
+    end note
+    
+    note right of Confirmed
+        In blockchain
+        1 confirmation
+    end note
+    
+    note right of Finalized
+        Multiple blocks deep
+        Practically irreversible
+    end note
+```
+
+## Security Considerations
+
+### Private Key Management
+
+```mermaid
+graph TB
+    A[Private Key Security] --> B[Never Share]
+    A --> C[Secure Storage]
+    A --> D[Backup]
+    A --> E[Access Control]
+    
+    B --> F[Not in code]
+    B --> G[Not in Git]
+    B --> H[Not in logs]
+    
+    C --> I[Hardware Wallet]
+    C --> J[Encrypted Storage]
+    C --> K[Environment Variables]
+    
+    D --> L[Multiple Copies]
+    D --> M[Secure Locations]
+    
+    E --> N[Least Privilege]
+    E --> O[Rotation Policy]
+    
+    style A fill:#FF6B6B
+    style I fill:#0D9373
+    style J fill:#0D9373
+    style K fill:#0D9373
+```
+
+### Smart Contract Vulnerabilities
+
+Common security issues to watch for:
+
+1. **Reentrancy**: Contract calls itself before completing
+2. **Integer Overflow/Underflow**: Numbers exceed limits
+3. **Access Control**: Unauthorized function access
+4. **Front-Running**: Transaction order manipulation
+5. **Denial of Service**: Resource exhaustion attacks
+
+## Next Steps
+
+Now that you understand blockchain fundamentals, you're ready to:
+
+<CardGroup cols={2}>
+  <Card title="Learn DevOps Concepts" icon="gears" href="/concepts/devops-fundamentals">
+    Understand CI/CD, IaC, and monitoring
+  </Card>
+  
+  <Card title="Explore Integration" icon="link" href="/concepts/blockchain-devops-integration">
+    See how blockchain enhances DevOps
+  </Card>
+  
+  <Card title="Start Building" icon="rocket" href="/projects/blockchain-ci-cd-pipeline">
+    Build your first project
+  </Card>
+  
+  <Card title="Prerequisites" icon="list-check" href="/prerequisites">
+    Set up your development environment
+  </Card>
+</CardGroup>
+
+## Additional Resources
+
+- [Ethereum Whitepaper](https://ethereum.org/en/whitepaper/)
+- [Bitcoin Whitepaper](https://bitcoin.org/bitcoin.pdf)
+- [Blockchain Demo](https://andersbrownworth.com/blockchain/)
+- [Solidity Documentation](https://docs.soliditylang.org/)

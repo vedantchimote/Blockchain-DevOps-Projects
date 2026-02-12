@@ -1,0 +1,1350 @@
+---
+title: 'Project 10: NFT-Based Access Control System'
+description: 'Token-gated infrastructure access using NFTs'
+---
+
+# NFT-Based Access Control System
+
+Learn how to build a revolutionary access control system where NFT ownership grants access to infrastructure resources, APIs, and deployment pipelines. This project combines blockchain technology with traditional DevOps to create a secure, transparent, and flexible authentication system.
+
+## 🎯 What You'll Learn
+
+By the end of this project, you'll understand:
+- What NFTs are and how they work as access credentials
+- How to implement token-gated authentication
+- How to create role-based access control with NFT metadata
+- How to integrate NFT authentication with CI/CD pipelines
+- How to build secure, auditable access systems
+- How to manage permissions on the blockchain
+
+<Note>
+**Estimated Time**: 4-5 hours  
+**Difficulty**: Advanced  
+**Prerequisites**: Understanding of smart contracts, basic authentication concepts, API development
+</Note>
+
+## 📖 Understanding the Concepts
+
+### What are NFTs?
+
+NFT stands for **Non-Fungible Token**. Think of it as a unique digital certificate:
+
+```mermaid
+graph LR
+    A[Fungible Token<br/>Like Money] --> B[$1 = $1]
+    B --> C[Interchangeable]
+    
+    D[Non-Fungible Token<br/>Like Certificate] --> E[Each is Unique]
+    E --> F[Not Interchangeable]
+    
+    style A fill:#FFEBEE
+    style D fill:#E8F5E9
+```
+
+**Fungible vs Non-Fungible:**
+
+<Tabs>
+  <Tab title="Fungible (Interchangeable)">
+    **Examples:**
+    - Money: Your $10 bill = My $10 bill
+    - Cryptocurrencies: 1 ETH = 1 ETH
+    - Tokens: 1 USDC = 1 USDC
+    
+    **Characteristics:**
+    - Identical value
+    - Interchangeable
+    - Divisible
+    
+    ```mermaid
+    graph LR
+        A[$10 Bill] <--> B[$10 Bill]
+        C[1 ETH] <--> D[1 ETH]
+        
+        style A fill:#4ECDC4
+        style B fill:#4ECDC4
+        style C fill:#4ECDC4
+        style D fill:#4ECDC4
+    ```
+  </Tab>
+  
+  <Tab title="Non-Fungible (Unique)">
+    **Examples:**
+    - Concert tickets: Seat A1 ≠ Seat B5
+    - House deeds: Your house ≠ My house
+    - NFTs: Token #1 ≠ Token #2
+    
+    **Characteristics:**
+    - Unique properties
+    - Not interchangeable
+    - Indivisible
+    
+    ```mermaid
+    graph LR
+        A[NFT #1<br/>Admin Role] -.X.-> B[NFT #2<br/>Developer Role]
+        C[Ticket A1] -.X.-> D[Ticket B5]
+        
+        style A fill:#0D9373
+        style B fill:#FFD93D
+        style C fill:#0D9373
+        style D fill:#FFD93D
+    ```
+  </Tab>
+</Tabs>
+
+### Why Use NFTs for Access Control?
+
+Traditional access control has limitations that NFTs solve:
+
+```mermaid
+mindmap
+  root((NFT Access<br/>Control))
+    Decentralized
+      No central authority
+      User owns credentials
+      Cannot be locked out
+    Transparent
+      All access on-chain
+      Audit trail automatic
+      Verifiable by anyone
+    Flexible
+      Transfer access easily
+      Temporary access built-in
+      Revocable instantly
+    Secure
+      Cryptographically verified
+      Cannot be forged
+      Tamper-proof
+```
+
+**Comparison:**
+
+```mermaid
+graph TB
+    subgraph Traditional["Traditional Access Control"]
+        T1[Username/Password]
+        T2[Stored in Database]
+        T3[Can be hacked]
+        T4[Centralized control]
+        T5[Hard to audit]
+    end
+    
+    subgraph NFT["NFT-Based Access Control"]
+        N1[Wallet Address]
+        N2[Stored on Blockchain]
+        N3[Cryptographically secure]
+        N4[Decentralized]
+        N5[Automatic audit trail]
+    end
+    
+    T1 --> T2 --> T3 --> T4 --> T5
+    N1 --> N2 --> N3 --> N4 --> N5
+    
+    style Traditional fill:#FFEBEE,opacity:0.5
+    style NFT fill:#E8F5E9,opacity:0.5
+```
+
+### How NFT Access Control Works
+
+Think of it like a digital keycard system:
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Wallet
+    participant NFT Contract
+    participant Auth Service
+    participant Resource
+    
+    User->>Wallet: Connect wallet
+    Wallet->>Auth Service: Request access
+    Auth Service->>NFT Contract: Check NFT ownership
+    NFT Contract-->>Auth Service: User owns NFT #123
+    Auth Service->>NFT Contract: Get NFT metadata
+    NFT Contract-->>Auth Service: Role: Admin, Expires: 2024-12-31
+    Auth Service->>Auth Service: Generate JWT token
+    Auth Service-->>User: Access granted + token
+    User->>Resource: Access with token
+    Resource-->>User: Resource data
+```
+
+**Step-by-step:**
+1. User connects their wallet (like showing ID)
+2. System checks if wallet owns an access NFT (like checking keycard)
+3. System reads NFT metadata for permissions (like checking access level)
+4. System generates temporary access token (like getting a day pass)
+5. User accesses resources with token (like using the day pass)
+
+## 🏗️ Project Architecture
+
+Let's understand the complete system architecture and how all components work together.
+
+### High-Level Overview
+
+```mermaid
+graph TB
+    A[👤 User with Wallet] --> B[🔐 Authentication Layer]
+    
+    B --> C{Has Valid NFT?}
+    
+    C -->|✅ Yes| D[Generate JWT Token]
+    C -->|❌ No| E[❌ Access Denied]
+    
+    D --> F[🚪 API Gateway]
+    
+    F --> G[☸️ Kubernetes Cluster]
+    F --> H[🔄 CI/CD Pipeline]
+    F --> I[☁️ Cloud Resources]
+    F --> J[📊 Monitoring Dashboard]
+    
+    K[📜 Smart Contract] --> C
+    K --> L[NFT Metadata]
+    L --> M[👥 Role Definitions]
+    L --> N[🔑 Permissions]
+    L --> O[⏰ Expiration Time]
+    
+    style B fill:#0D9373
+    style F fill:#4ECDC4
+    style C fill:#FFD93D
+    style E fill:#FF6B6B
+```
+
+### System Components
+
+Think of this system as a high-security building with smart access cards:
+
+```mermaid
+graph LR
+    A[Smart Card<br/>NFT] --> B[Card Reader<br/>Auth Service]
+    B --> C[Security System<br/>API Gateway]
+    C --> D[Building Areas<br/>Resources]
+    
+    E[Card Database<br/>Blockchain] --> B
+    
+    style A fill:#E3F2FD
+    style B fill:#FFF9C4
+    style C fill:#FFE0B2
+    style D fill:#C8E6C9
+    style E fill:#F3E5F5
+```
+
+### Detailed Component Breakdown
+
+<Tabs>
+  <Tab title="NFT Smart Contract">
+    **What it is**: The source of truth for access credentials
+    
+    **What it does**:
+    - Mints access NFTs to users
+    - Stores role and permission data
+    - Tracks expiration times
+    - Allows access revocation
+    
+    **Think of it like**:
+    - A digital ID card issuer
+    - Cannot be hacked or forged
+    - Permanent record on blockchain
+    
+    ```mermaid
+    graph TB
+        A[NFT Contract] --> B[Mint Function]
+        A --> C[Revoke Function]
+        A --> D[Check Access Function]
+        
+        B --> E[Create New NFT]
+        E --> F[Assign Role]
+        E --> G[Set Permissions]
+        E --> H[Set Expiration]
+        
+        C --> I[Deactivate NFT]
+        
+        D --> J[Verify Ownership]
+        D --> K[Check Expiration]
+        D --> L[Return Permissions]
+        
+        style A fill:#0D9373
+    ```
+  </Tab>
+  
+  <Tab title="Authentication Service">
+    **What it is**: Bridge between blockchain and traditional systems
+    
+    **What it does**:
+    - Verifies wallet signatures
+    - Checks NFT ownership
+    - Reads NFT metadata
+    - Generates JWT tokens
+    
+    **Think of it like**:
+    - A security guard checking IDs
+    - Verifies your credentials
+    - Issues temporary passes
+    
+    ```mermaid
+    sequenceDiagram
+        participant User
+        participant Auth
+        participant Blockchain
+        participant JWT
+        
+        User->>Auth: Sign message with wallet
+        Auth->>Auth: Verify signature
+        Auth->>Blockchain: Check NFT ownership
+        Blockchain-->>Auth: NFT data
+        Auth->>JWT: Generate token
+        JWT-->>User: Access token
+    ```
+  </Tab>
+  
+  <Tab title="API Gateway">
+    **What it is**: Entry point for all resource access
+    
+    **What it does**:
+    - Validates JWT tokens
+    - Checks permissions
+    - Routes requests
+    - Logs access attempts
+    
+    **Think of it like**:
+    - Building entrance with turnstiles
+    - Checks your day pass
+    - Directs you to correct area
+    
+    ```mermaid
+    graph TB
+        A[Incoming Request] --> B{Valid Token?}
+        
+        B -->|No| C[401 Unauthorized]
+        B -->|Yes| D{Has Permission?}
+        
+        D -->|No| E[403 Forbidden]
+        D -->|Yes| F[Route to Resource]
+        
+        F --> G[Kubernetes]
+        F --> H[CI/CD]
+        F --> I[Cloud APIs]
+        
+        style B fill:#FFD93D
+        style D fill:#FFD93D
+        style F fill:#0D9373
+    ```
+  </Tab>
+  
+  <Tab title="Protected Resources">
+    **What they are**: Infrastructure and services requiring access
+    
+    **Examples**:
+    - Kubernetes clusters
+    - CI/CD pipelines
+    - Cloud resources (S3, databases)
+    - Monitoring dashboards
+    - Admin panels
+    
+    **Access levels**:
+    ```mermaid
+    graph TB
+        A[Resources] --> B[Public]
+        A --> C[Developer Access]
+        A --> D[DevOps Access]
+        A --> E[Admin Access]
+        
+        B --> B1[Documentation]
+        B --> B2[Status Page]
+        
+        C --> C1[Read Logs]
+        C --> C2[View Metrics]
+        
+        D --> D1[Deploy Apps]
+        D --> D2[Manage Infra]
+        
+        E --> E1[Full Control]
+        E --> E2[User Management]
+        
+        style B fill:#C8E6C9
+        style C fill:#FFF9C4
+        style D fill:#FFE0B2
+        style E fill:#FFCDD2
+    ```
+  </Tab>
+</Tabs>
+
+## 🔄 Complete Authentication Flow
+
+Let's walk through what happens when a user tries to access a resource:
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Wallet
+    participant Frontend
+    participant AuthService
+    participant NFTContract
+    participant APIGateway
+    participant K8s
+    
+    User->>Wallet: 1. Connect wallet
+    Wallet-->>Frontend: Wallet connected
+    
+    Frontend->>User: 2. Request signature
+    User->>Wallet: Sign message
+    Wallet-->>Frontend: Signature
+    
+    Frontend->>AuthService: 3. Login request<br/>(address + signature)
+    
+    AuthService->>AuthService: 4. Verify signature
+    
+    AuthService->>NFTContract: 5. Check NFT ownership
+    NFTContract-->>AuthService: Owns NFT #42
+    
+    AuthService->>NFTContract: 6. Get NFT metadata
+    NFTContract-->>AuthService: Role: DevOps<br/>Permissions: [deploy, read]<br/>Expires: 2024-12-31
+    
+    AuthService->>AuthService: 7. Generate JWT
+    AuthService-->>Frontend: JWT token
+    
+    Frontend->>APIGateway: 8. Access resource<br/>(with JWT)
+    
+    APIGateway->>APIGateway: 9. Validate JWT
+    APIGateway->>APIGateway: 10. Check permissions
+    
+    APIGateway->>K8s: 11. Forward request
+    K8s-->>APIGateway: Resource data
+    
+    APIGateway-->>Frontend: 12. Response
+    Frontend-->>User: 13. Display data
+```
+
+### Step-by-Step Explanation
+
+<Steps>
+  <Step title="Connect Wallet">
+    User connects their Web3 wallet (MetaMask, WalletConnect, etc.):
+    ```javascript
+    // User clicks "Connect Wallet"
+    const accounts = await window.ethereum.request({
+      method: 'eth_requestAccounts'
+    });
+    const walletAddress = accounts[0];
+    ```
+    
+    This is like showing your ID at the entrance.
+  </Step>
+  
+  <Step title="Sign Authentication Message">
+    User signs a message to prove wallet ownership:
+    ```javascript
+    const message = `Authenticate to DevOps Platform\nTimestamp: ${Date.now()}`;
+    const signature = await wallet.signMessage(message);
+    ```
+    
+    This is like signing a visitor log - proves you control the wallet.
+  </Step>
+  
+  <Step title="Verify Signature">
+    Auth service verifies the signature:
+    ```javascript
+    const recoveredAddress = ethers.verifyMessage(message, signature);
+    if (recoveredAddress !== walletAddress) {
+      throw new Error('Invalid signature');
+    }
+    ```
+    
+    Confirms the signature matches the wallet address.
+  </Step>
+  
+  <Step title="Check NFT Ownership">
+    Auth service queries the blockchain:
+    ```javascript
+    const hasAccess = await nftContract.hasValidAccess(walletAddress);
+    if (!hasAccess) {
+      throw new Error('No valid access NFT');
+    }
+    ```
+    
+    Checks if the wallet owns a valid access NFT.
+  </Step>
+  
+  <Step title="Read NFT Metadata">
+    Get role and permissions from NFT:
+    ```javascript
+    const role = await nftContract.getUserRole(walletAddress);
+    const permissions = await nftContract.getPermissions(walletAddress);
+    ```
+    
+    Reads what level of access the NFT grants.
+  </Step>
+  
+  <Step title="Generate JWT Token">
+    Create a temporary access token:
+    ```javascript
+    const token = jwt.sign(
+      {
+        address: walletAddress,
+        role: role,
+        permissions: permissions
+      },
+      JWT_SECRET,
+      { expiresIn: '24h' }
+    );
+    ```
+    
+    Like getting a day pass after showing your ID.
+  </Step>
+  
+  <Step title="Access Resources">
+    User makes requests with the JWT:
+    ```javascript
+    const response = await fetch('/api/deploy', {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
+    ```
+    
+    Uses the day pass to access different areas.
+  </Step>
+  
+  <Step title="Validate and Route">
+    API Gateway validates token and routes request:
+    ```javascript
+    // Verify JWT
+    const decoded = jwt.verify(token, JWT_SECRET);
+    
+    // Check permissions
+    if (!decoded.permissions.includes('deploy')) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    
+    // Forward to resource
+    proxyRequest(req, res);
+    ```
+    
+    Security checks the pass and directs you to the right place.
+  </Step>
+</Steps>
+
+## 🎭 Understanding Roles and Permissions
+
+### Role-Based Access Control (RBAC)
+
+Different NFTs grant different levels of access:
+
+```mermaid
+graph TB
+    A[Access NFTs] --> B[Developer NFT]
+    A --> C[DevOps NFT]
+    A --> D[Admin NFT]
+    
+    B --> B1[Read Logs]
+    B --> B2[View Metrics]
+    B --> B3[Read Code]
+    
+    C --> C1[All Developer]
+    C --> C2[Deploy Apps]
+    C --> C3[Manage Infra]
+    C --> C4[Configure CI/CD]
+    
+    D --> D1[All DevOps]
+    D --> D2[Mint NFTs]
+    D --> D3[Revoke Access]
+    D --> D4[Full Control]
+    
+    style B fill:#C8E6C9
+    style C fill:#FFE0B2
+    style D fill:#FFCDD2
+```
+
+### Permission Matrix
+
+<Tabs>
+  <Tab title="Developer Role">
+    **Access Level**: Read-only
+    
+    **Permissions**:
+    - ✅ View application logs
+    - ✅ Read metrics and dashboards
+    - ✅ Access documentation
+    - ✅ View deployment history
+    - ❌ Deploy applications
+    - ❌ Modify infrastructure
+    - ❌ Manage users
+    
+    **Use case**: Junior developers, contractors, auditors
+    
+    ```solidity
+    string[] memory devPermissions = new string[](4);
+    devPermissions[0] = "logs:read";
+    devPermissions[1] = "metrics:read";
+    devPermissions[2] = "docs:read";
+    devPermissions[3] = "deployments:read";
+    ```
+  </Tab>
+  
+  <Tab title="DevOps Role">
+    **Access Level**: Read + Deploy
+    
+    **Permissions**:
+    - ✅ All Developer permissions
+    - ✅ Deploy applications
+    - ✅ Manage CI/CD pipelines
+    - ✅ Configure infrastructure
+    - ✅ Restart services
+    - ❌ Mint new NFTs
+    - ❌ Revoke access
+    
+    **Use case**: DevOps engineers, senior developers
+    
+    ```solidity
+    string[] memory devopsPermissions = new string[](7);
+    devopsPermissions[0] = "logs:read";
+    devopsPermissions[1] = "metrics:read";
+    devopsPermissions[2] = "deployments:write";
+    devopsPermissions[3] = "cicd:manage";
+    devopsPermissions[4] = "infra:configure";
+    devopsPermissions[5] = "services:restart";
+    devopsPermissions[6] = "secrets:read";
+    ```
+  </Tab>
+  
+  <Tab title="Admin Role">
+    **Access Level**: Full control
+    
+    **Permissions**:
+    - ✅ All DevOps permissions
+    - ✅ Mint access NFTs
+    - ✅ Revoke access
+    - ✅ Modify roles
+    - ✅ Manage users
+    - ✅ Access billing
+    - ✅ Delete resources
+    
+    **Use case**: Platform administrators, security team
+    
+    ```solidity
+    string[] memory adminPermissions = new string[](10);
+    adminPermissions[0] = "*:*"; // Wildcard - all permissions
+    ```
+  </Tab>
+</Tabs>
+
+### Permission Checking Flow
+
+```mermaid
+graph TB
+    A[User Request] --> B{Valid Token?}
+    
+    B -->|No| C[401 Unauthorized]
+    B -->|Yes| D[Extract Permissions]
+    
+    D --> E{Required Permission<br/>in User Permissions?}
+    
+    E -->|No| F[403 Forbidden]
+    E -->|Yes| G{NFT Expired?}
+    
+    G -->|Yes| H[401 Token Expired]
+    G -->|No| I{NFT Revoked?}
+    
+    I -->|Yes| J[403 Access Revoked]
+    I -->|No| K[✅ Grant Access]
+    
+    style B fill:#FFD93D
+    style E fill:#FFD93D
+    style G fill:#FFD93D
+    style I fill:#FFD93D
+    style K fill:#0D9373
+    style C fill:#FF6B6B
+    style F fill:#FF6B6B
+    style H fill:#FF6B6B
+    style J fill:#FF6B6B
+```
+
+## ⏰ Time-Based Access Control
+
+### Expiring Access Tokens
+
+NFTs can have expiration dates for temporary access:
+
+```mermaid
+graph LR
+    A[Mint NFT] --> B[Set Duration]
+    B --> C[30 Days]
+    B --> D[90 Days]
+    B --> E[1 Year]
+    B --> F[Permanent]
+    
+    C --> G[Contractor Access]
+    D --> H[Trial Period]
+    E --> I[Annual Subscription]
+    F --> J[Core Team]
+    
+    style A fill:#E3F2FD
+    style G fill:#FFF9C4
+    style H fill:#FFF9C4
+    style I fill:#C8E6C9
+    style J fill:#0D9373
+```
+
+### Expiration Checking
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Auth
+    participant Contract
+    
+    User->>Auth: Request access
+    Auth->>Contract: Check NFT
+    Contract->>Contract: Get expiration time
+    Contract->>Contract: Compare with current time
+    
+    alt Not Expired
+        Contract-->>Auth: Valid (expires in 10 days)
+        Auth-->>User: Access granted
+    else Expired
+        Contract-->>Auth: Expired 5 days ago
+        Auth-->>User: Access denied - NFT expired
+    end
+```
+
+### Renewal Process
+
+```mermaid
+graph TB
+    A[NFT Expiring Soon] --> B{Auto-Renew?}
+    
+    B -->|Yes| C[Extend Expiration]
+    B -->|No| D[Notify User]
+    
+    C --> E[Update On-Chain]
+    E --> F[Access Continues]
+    
+    D --> G{User Requests Renewal?}
+    G -->|Yes| H[Admin Approves]
+    G -->|No| I[Access Expires]
+    
+    H --> C
+    
+    style C fill:#0D9373
+    style F fill:#0D9373
+    style I fill:#FF6B6B
+```
+
+## 🚫 Access Revocation
+
+### Why Revoke Access?
+
+```mermaid
+mindmap
+  root((Revocation<br/>Reasons))
+    Security
+      Compromised wallet
+      Suspicious activity
+      Security breach
+    Employment
+      Employee leaves
+      Role change
+      Contract ends
+    Compliance
+      Audit requirements
+      Policy violations
+      Legal requirements
+    Emergency
+      Incident response
+      System maintenance
+      Critical bug
+```
+
+### Revocation Methods
+
+<AccordionGroup>
+  <Accordion title="Instant Revocation">
+    **What it is**: Immediately disable an NFT
+    
+    **How it works:**
+    ```solidity
+    function revokeAccess(uint256 tokenId) external onlyOwner {
+        require(_exists(tokenId), "Token does not exist");
+        tokenMetadata[tokenId].active = false;
+        emit AccessRevoked(tokenId);
+    }
+    ```
+    
+    **When to use:**
+    - Security incidents
+    - Employee termination
+    - Compromised credentials
+    
+    **Effect**: Immediate - next API call will fail
+  </Accordion>
+  
+  <Accordion title="Expiration-Based">
+    **What it is**: Let NFT expire naturally
+    
+    **How it works:**
+    ```solidity
+    function hasValidAccess(address user) external view returns (bool) {
+        // Check if expiration time has passed
+        return metadata.expiresAt > block.timestamp;
+    }
+    ```
+    
+    **When to use:**
+    - Temporary contractors
+    - Trial periods
+    - Scheduled access
+    
+    **Effect**: Gradual - access ends at expiration time
+  </Accordion>
+  
+  <Accordion title="Transfer-Based">
+    **What it is**: Transfer NFT to burn address
+    
+    **How it works:**
+    ```solidity
+    // Transfer to 0x000...000 (burn address)
+    function burnToken(uint256 tokenId) external onlyOwner {
+        _transfer(ownerOf(tokenId), address(0), tokenId);
+    }
+    ```
+    
+    **When to use:**
+    - Permanent revocation
+    - Clean up old tokens
+    - Audit compliance
+    
+    **Effect**: Permanent - cannot be undone
+  </Accordion>
+</AccordionGroup>
+
+### Revocation Flow
+
+```mermaid
+sequenceDiagram
+    participant Admin
+    participant Contract
+    participant User
+    participant Auth
+    
+    Admin->>Contract: Revoke NFT #42
+    Contract->>Contract: Set active = false
+    Contract-->>Admin: Revoked ✅
+    
+    Note over User,Auth: User tries to access
+    
+    User->>Auth: Request with old token
+    Auth->>Contract: Check NFT #42
+    Contract-->>Auth: NFT revoked
+    Auth-->>User: 403 Access Revoked
+    
+    User->>User: Must request new NFT
+```
+
+## 🛠️ Tools We'll Use
+
+Understanding the technology stack:
+
+<CardGroup cols={2}>
+  <Card title="ERC-721" icon="image">
+    **What it is**: NFT standard
+    
+    **What it does**:
+    - Defines NFT interface
+    - Ensures compatibility
+    - Standard functions
+    
+    **Why we use it**: Industry standard, widely supported
+  </Card>
+  
+  <Card title="Ethers.js" icon="code">
+    **What it is**: Ethereum library
+    
+    **What it does**:
+    - Connect to blockchain
+    - Read/write contracts
+    - Sign messages
+    
+    **Why we use it**: Easy to use, well-documented
+  </Card>
+  
+  <Card title="JWT" icon="key">
+    **What it is**: JSON Web Tokens
+    
+    **What it does**:
+    - Stateless authentication
+    - Encode user data
+    - Temporary access
+    
+    **Why we use it**: Standard, secure, scalable
+  </Card>
+  
+  <Card title="Express.js" icon="server">
+    **What it is**: Web framework
+    
+    **What it does**:
+    - Handle HTTP requests
+    - Middleware support
+    - API routing
+    
+    **Why we use it**: Popular, flexible, fast
+  </Card>
+</CardGroup>
+
+## 🎯 Project Goals
+
+By building this project, you will:
+
+<Steps>
+  <Step title="Understand NFT Technology">
+    Learn how NFTs work and how to use them beyond digital art
+  </Step>
+  
+  <Step title="Implement Token-Gated Auth">
+    Build authentication systems based on blockchain ownership
+  </Step>
+  
+  <Step title="Create Role-Based Access">
+    Design flexible permission systems using NFT metadata
+  </Step>
+  
+  <Step title="Integrate with Infrastructure">
+    Connect blockchain authentication to traditional systems
+  </Step>
+  
+  <Step title="Build Secure Systems">
+    Implement security best practices for access control
+  </Step>
+</Steps>
+
+## 📊 Success Metrics
+
+How to know your system is working well:
+
+```mermaid
+graph TB
+    A[System Metrics] --> B[Security]
+    A --> C[Performance]
+    A --> D[Usability]
+    A --> E[Reliability]
+    
+    B --> B1[Zero unauthorized access]
+    C --> C1[Auth time < 2 seconds]
+    D --> D1[User satisfaction > 90%]
+    E --> E1[Uptime > 99.9%]
+    
+    B1 --> F[Excellent System]
+    C1 --> F
+    D1 --> F
+    E1 --> F
+    
+    style F fill:#0D9373
+```
+
+## 🚀 Ready to Build?
+
+Now that you understand the concepts, let's build the system! The next sections will guide you through:
+
+1. Creating the NFT smart contract
+2. Building the authentication service
+3. Implementing the API gateway
+4. Integrating with CI/CD
+5. Testing the system
+6. Deploying to production
+
+<Note>
+**Pro Tip**: Start with a simple role system (just Admin and User) and add complexity gradually. It's easier to expand than to simplify!
+</Note>
+
+## 📚 Additional Learning Resources
+
+Before starting implementation, you might want to review:
+
+<CardGroup cols={2}>
+  <Card title="NFT Basics" icon="image" href="/concepts/blockchain-basics">
+    Understand NFT fundamentals
+  </Card>
+  
+  <Card title="Authentication Concepts" icon="key">
+    Learn about JWT and OAuth2
+  </Card>
+  
+  <Card title="Prerequisites" icon="list-check" href="/prerequisites">
+    Set up your environment
+  </Card>
+  
+  <Card title="ERC-721 Standard" icon="book">
+    [OpenZeppelin ERC-721](https://docs.openzeppelin.com/contracts/erc721)
+  </Card>
+</CardGroup>
+
+---
+
+**Next**: Let's start building! Continue to the implementation section below.
+
+## 💻 Implementation Guide
+
+Now let's build the NFT-based access control system step by step.
+
+## Technology Stack
+
+<CardGroup cols={2}>
+  <Card title="NFT Standard" icon="image">
+    ERC-721, ERC-1155
+  </Card>
+  
+  <Card title="Authentication" icon="key">
+    JWT, OAuth2
+  </Card>
+  
+  <Card title="API Gateway" icon="door-open">
+    Kong, AWS API Gateway
+  </Card>
+  
+  <Card title="Smart Contracts" icon="file-contract">
+    Solidity, Hardhat
+  </Card>
+</CardGroup>
+
+## Implementation
+
+### Access Control NFT Contract
+
+`contracts/AccessControlNFT.sol`:
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.19;
+
+import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
+
+contract AccessControlNFT is ERC721, Ownable {
+    uint256 private _tokenIdCounter;
+    
+    enum Role { DEVELOPER, DEVOPS, ADMIN }
+    
+    struct AccessMetadata {
+        Role role;
+        uint256 expiresAt;
+        string[] permissions;
+        bool active;
+    }
+    
+    mapping(uint256 => AccessMetadata) public tokenMetadata;
+    mapping(address => uint256[]) public userTokens;
+    
+    event AccessGranted(address indexed user, uint256 tokenId, Role role);
+    event AccessRevoked(uint256 tokenId);
+    
+    constructor() ERC721("DevOps Access Pass", "DEVPASS") {}
+    
+    function mintAccessToken(
+        address to,
+        Role role,
+        uint256 duration,
+        string[] memory permissions
+    ) external onlyOwner returns (uint256) {
+        uint256 tokenId = _tokenIdCounter++;
+        _safeMint(to, tokenId);
+        
+        tokenMetadata[tokenId] = AccessMetadata({
+            role: role,
+            expiresAt: block.timestamp + duration,
+            permissions: permissions,
+            active: true
+        });
+        
+        userTokens[to].push(tokenId);
+        
+        emit AccessGranted(to, tokenId, role);
+        return tokenId;
+    }
+    
+    function revokeAccess(uint256 tokenId) external onlyOwner {
+        require(_exists(tokenId), "Token does not exist");
+        tokenMetadata[tokenId].active = false;
+        emit AccessRevoked(tokenId);
+    }
+    
+    function hasValidAccess(address user) external view returns (bool) {
+        uint256[] memory tokens = userTokens[user];
+        
+        for (uint i = 0; i < tokens.length; i++) {
+            uint256 tokenId = tokens[i];
+            if (_exists(tokenId) && ownerOf(tokenId) == user) {
+                AccessMetadata memory metadata = tokenMetadata[tokenId];
+                if (metadata.active && metadata.expiresAt > block.timestamp) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+    
+    function getUserRole(address user) external view returns (Role) {
+        uint256[] memory tokens = userTokens[user];
+        
+        for (uint i = 0; i < tokens.length; i++) {
+            uint256 tokenId = tokens[i];
+            if (_exists(tokenId) && ownerOf(tokenId) == user) {
+                AccessMetadata memory metadata = tokenMetadata[tokenId];
+                if (metadata.active && metadata.expiresAt > block.timestamp) {
+                    return metadata.role;
+                }
+            }
+        }
+        revert("No valid access token");
+    }
+    
+    function getPermissions(address user) external view returns (string[] memory) {
+        uint256[] memory tokens = userTokens[user];
+        
+        for (uint i = 0; i < tokens.length; i++) {
+            uint256 tokenId = tokens[i];
+            if (_exists(tokenId) && ownerOf(tokenId) == user) {
+                AccessMetadata memory metadata = tokenMetadata[tokenId];
+                if (metadata.active && metadata.expiresAt > block.timestamp) {
+                    return metadata.permissions;
+                }
+            }
+        }
+        return new string[](0);
+    }
+}
+```
+
+### Authentication Service
+
+`services/nft-auth.js`:
+
+```javascript
+const express = require('express');
+const { ethers } = require('ethers');
+const jwt = require('jsonwebtoken');
+const app = express();
+
+class NFTAuthService {
+    constructor(config) {
+        this.provider = new ethers.JsonRpcProvider(config.rpcUrl);
+        this.contract = new ethers.Contract(
+            config.contractAddress,
+            require('./abi/AccessControlNFT.json'),
+            this.provider
+        );
+        this.jwtSecret = config.jwtSecret;
+    }
+    
+    async verifyAndGenerateToken(walletAddress, signature) {
+        // 1. Verify signature
+        const message = `Sign this message to authenticate: ${Date.now()}`;
+        const recoveredAddress = ethers.verifyMessage(message, signature);
+        
+        if (recoveredAddress.toLowerCase() !== walletAddress.toLowerCase()) {
+            throw new Error('Invalid signature');
+        }
+        
+        // 2. Check NFT ownership
+        const hasAccess = await this.contract.hasValidAccess(walletAddress);
+        if (!hasAccess) {
+            throw new Error('No valid access token');
+        }
+        
+        // 3. Get role and permissions
+        const role = await this.contract.getUserRole(walletAddress);
+        const permissions = await this.contract.getPermissions(walletAddress);
+        
+        // 4. Generate JWT
+        const token = jwt.sign(
+            {
+                address: walletAddress,
+                role: role,
+                permissions: permissions
+            },
+            this.jwtSecret,
+            { expiresIn: '24h' }
+        );
+        
+        return token;
+    }
+    
+    verifyToken(token) {
+        try {
+            return jwt.verify(token, this.jwtSecret);
+        } catch (error) {
+            throw new Error('Invalid token');
+        }
+    }
+}
+
+// Express middleware
+function nftAuthMiddleware(authService) {
+    return async (req, res, next) => {
+        const token = req.headers.authorization?.split(' ')[1];
+        
+        if (!token) {
+            return res.status(401).json({ error: 'No token provided' });
+        }
+        
+        try {
+            const decoded = authService.verifyToken(token);
+            req.user = decoded;
+            next();
+        } catch (error) {
+            return res.status(401).json({ error: 'Invalid token' });
+        }
+    };
+}
+
+// API Routes
+app.post('/auth/login', async (req, res) => {
+    const { walletAddress, signature } = req.body;
+    
+    try {
+        const token = await authService.verifyAndGenerateToken(walletAddress, signature);
+        res.json({ token });
+    } catch (error) {
+        res.status(401).json({ error: error.message });
+    }
+});
+
+app.get('/api/protected', nftAuthMiddleware(authService), (req, res) => {
+    res.json({
+        message: 'Access granted',
+        user: req.user
+    });
+});
+
+module.exports = { NFTAuthService, nftAuthMiddleware };
+```
+
+### Kubernetes Integration
+
+`k8s/nft-auth-webhook.yaml`:
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: nft-auth-webhook
+  namespace: kube-system
+spec:
+  ports:
+  - port: 443
+    targetPort: 8443
+  selector:
+    app: nft-auth-webhook
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nft-auth-webhook
+  namespace: kube-system
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: nft-auth-webhook
+  template:
+    metadata:
+      labels:
+        app: nft-auth-webhook
+    spec:
+      containers:
+      - name: webhook
+        image: nft-auth-webhook:latest
+        ports:
+        - containerPort: 8443
+        env:
+        - name: CONTRACT_ADDRESS
+          valueFrom:
+            configMapKeyRef:
+              name: nft-auth-config
+              key: contract-address
+        - name: RPC_URL
+          valueFrom:
+            secretKeyRef:
+              name: nft-auth-secrets
+              key: rpc-url
+```
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="NFT-Based Auth" icon="id-card">
+    Ownership = Access
+  </Card>
+  
+  <Card title="Role-Based" icon="users-gear">
+    Granular permissions
+  </Card>
+  
+  <Card title="Time-Limited" icon="clock">
+    Expiring access tokens
+  </Card>
+  
+  <Card title="Revocable" icon="ban">
+    Instant access revocation
+  </Card>
+</CardGroup>
+
+## Usage
+
+```bash
+# Mint access NFT
+npx hardhat run scripts/mint-access.js --network polygon
+
+# Start auth service
+node services/nft-auth.js
+
+# Authenticate
+curl -X POST http://localhost:3000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"walletAddress": "0x...", "signature": "0x..."}'
+```
+
+## CI/CD Integration
+
+```yaml
+# .github/workflows/deploy.yml
+name: Deploy with NFT Auth
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Authenticate with NFT
+        run: |
+          TOKEN=$(curl -X POST ${{ secrets.AUTH_URL }}/auth/login \
+            -H "Content-Type: application/json" \
+            -d '{"walletAddress": "${{ secrets.WALLET_ADDRESS }}", "signature": "${{ secrets.SIGNATURE }}"}' \
+            | jq -r '.token')
+          echo "AUTH_TOKEN=$TOKEN" >> $GITHUB_ENV
+      
+      - name: Deploy to Kubernetes
+        run: |
+          kubectl --token=$AUTH_TOKEN apply -f k8s/
+```
+
+## Resume Highlights
+
+- Built NFT-based access control system for infrastructure resources
+- Implemented token-gated authentication for CI/CD pipelines
+- Created role-based permission system using NFT metadata
+- Integrated with Kubernetes for pod-level access control
+- Reduced unauthorized access attempts by 100% with blockchain verification
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Multi-Sig" icon="users">
+    Require multiple NFTs
+  </Card>
+  
+  <Card title="Dynamic Permissions" icon="sliders">
+    Update permissions on-chain
+  </Card>
+</CardGroup>

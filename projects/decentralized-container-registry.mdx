@@ -1,0 +1,653 @@
+---
+title: 'Project 4: Decentralized Container Registry'
+description: 'IPFS-based Docker registry with blockchain verification'
+---
+
+# Decentralized Container Registry
+
+Build a decentralized Docker container registry using IPFS for storage and blockchain for image verification and access control.
+
+## Project Overview
+
+This project creates a decentralized alternative to Docker Hub that:
+- Stores container images on IPFS (InterPlanetary File System)
+- Uses smart contracts for image metadata and access control
+- Verifies image integrity using blockchain-stored hashes
+- Implements role-based access control (RBAC) on-chain
+- Provides a CLI tool for push/pull operations
+
+## Architecture
+
+```mermaid
+graph TB
+    A[Developer] --> B[CLI Tool]
+    B --> C{Operation}
+    C -->|Push| D[Build Image]
+    D --> E[Upload to IPFS]
+    E --> F[Get IPFS Hash]
+    F --> G[Register on Blockchain]
+    G --> H[Smart Contract]
+    
+    C -->|Pull| I[Query Blockchain]
+    I --> H
+    H --> J[Get IPFS Hash]
+    J --> K[Download from IPFS]
+    K --> L[Verify Hash]
+    L --> M[Load Image]
+    
+    H --> N[Access Control]
+    H --> O[Image Metadata]
+    H --> P[Version History]
+    
+    style E fill:#0D9373
+    style H fill:#4ECDC4
+    style L fill:#FF6B6B
+```
+
+## Technology Stack
+
+<CardGroup cols={2}>
+  <Card title="Storage" icon="database">
+    IPFS (go-ipfs or Infura IPFS)
+  </Card>
+  
+  <Card title="Blockchain" icon="link">
+    Ethereum / Polygon
+  </Card>
+  
+  <Card title="Smart Contracts" icon="file-contract">
+    Solidity, Hardhat
+  </Card>
+  
+  <Card title="CLI Tool" icon="terminal">
+    Node.js, Commander.js
+  </Card>
+</CardGroup>
+
+## Implementation Steps
+
+### Step 1: Smart Contract for Registry
+
+Create `contracts/ContainerRegistry.sol`:
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.19;
+
+contract ContainerRegistry {
+    struct Image {
+        string name;
+        string tag;
+        string ipfsHash;
+        bytes32 imageHash;
+        address publisher;
+        uint256 timestamp;
+        bool isPublic;
+    }
+    
+    struct Repository {
+        address owner;
+        mapping(address => bool) collaborators;
+        bool exists;
+    }
+    
+    mapping(string => Repository) public repositories;
+    mapping(string => mapping(string => Image)) public images; // repo => tag => Image
+    mapping(string => string[]) public imageTags; // repo => tags[]
+    
+    event ImagePushed(
+        string indexed repository,
+        string tag,
+        string ipfsHash,
+        address indexed publisher
+    );
+    
+    event RepositoryCreated(string indexed repository, address indexed owner);
+    event CollaboratorAdded(string indexed repository, address indexed collaborator);
+    
+    modifier onlyRepoOwner(string memory repo) {
+        require(repositories[repo].owner == msg.sender, "Not repository owner");
+        _;
+    }
+    
+    modifier hasAccess(string memory repo) {
+        Repository storage r = repositories[repo];
+        require(
+            r.owner == msg.sender || r.collaborators[msg.sender],
+            "No access to repository"
+        );
+        _;
+    }
+    
+    function createRepository(string memory repo) external {
+        require(!repositories[repo].exists, "Repository already exists");
+        
+        repositories[repo].owner = msg.sender;
+        repositories[repo].exists = true;
+        
+        emit RepositoryCreated(repo, msg.sender);
+    }
+    
+    function addCollaborator(string memory repo, address collaborator) 
+        external 
+        onlyRepoOwner(repo) 
+    {
+        repositories[repo].collaborators[collaborator] = true;
+        emit CollaboratorAdded(repo, collaborator);
+    }
+    
+    function pushImage(
+        string memory repo,
+        string memory tag,
+        string memory ipfsHash,
+        bytes32 imageHash,
+        bool isPublic
+    ) external hasAccess(repo) {
+        require(repositories[repo].exists, "Repository does not exist");
+        
+        images[repo][tag] = Image({
+            name: repo,
+            tag: tag,
+            ipfsHash: ipfsHash,
+            imageHash: imageHash,
+            publisher: msg.sender,
+            timestamp: block.timestamp,
+            isPublic: isPublic
+        });
+        
+        // Add tag to list if new
+        bool tagExists = false;
+        string[] storage tags = imageTags[repo];
+        for (uint i = 0; i < tags.length; i++) {
+            if (keccak256(bytes(tags[i])) == keccak256(bytes(tag))) {
+                tagExists = true;
+                break;
+            }
+        }
+        if (!tagExists) {
+            imageTags[repo].push(tag);
+        }
+        
+        emit ImagePushed(repo, tag, ipfsHash, msg.sender);
+    }
+    
+    function getImage(string memory repo, string memory tag) 
+        external 
+        view 
+        returns (Image memory) 
+    {
+        Image memory img = images[repo][tag];
+        require(bytes(img.ipfsHash).length > 0, "Image not found");
+        require(
+            img.isPublic || 
+            repositories[repo].owner == msg.sender || 
+            repositories[repo].collaborators[msg.sender],
+            "No access to private image"
+        );
+        return img;
+    }
+    
+    function listTags(string memory repo) external view returns (string[] memory) {
+        return imageTags[repo];
+    }
+}
+```
+
+### Step 2: CLI Tool Setup
+
+Create `cli/package.json`:
+
+```json
+{
+  "name": "decentralized-registry-cli",
+  "version": "1.0.0",
+  "bin": {
+    "dreg": "./index.js"
+  },
+  "dependencies": {
+    "commander": "^11.0.0",
+    "ethers": "^6.7.0",
+    "ipfs-http-client": "^60.0.0",
+    "docker-cli-js": "^2.10.0",
+    "chalk": "^4.1.2",
+    "ora": "^5.4.1"
+  }
+}
+```
+
+### Step 3: CLI Implementation
+
+Create `cli/index.js`:
+
+```javascript
+#!/usr/bin/env node
+
+const { Command } = require('commander');
+const { ethers } = require('ethers');
+const { create } = require('ipfs-http-client');
+const Docker = require('docker-cli-js').Docker;
+const chalk = require('chalk');
+const ora = require('ora');
+const fs = require('fs');
+const path = require('path');
+
+const program = new Command();
+const docker = new Docker();
+
+// Configuration
+const CONFIG_PATH = path.join(process.env.HOME, '.dreg', 'config.json');
+const CONTRACT_ABI = require('./abi/ContainerRegistry.json');
+
+class DecentralizedRegistry {
+    constructor() {
+        this.loadConfig();
+        this.ipfs = create({ url: this.config.ipfsUrl });
+        this.provider = new ethers.JsonRpcProvider(this.config.rpcUrl);
+        this.wallet = new ethers.Wallet(this.config.privateKey, this.provider);
+        this.contract = new ethers.Contract(
+            this.config.contractAddress,
+            CONTRACT_ABI,
+            this.wallet
+        );
+    }
+    
+    loadConfig() {
+        if (!fs.existsSync(CONFIG_PATH)) {
+            console.error(chalk.red('Config not found. Run: dreg init'));
+            process.exit(1);
+        }
+        this.config = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
+    }
+    
+    async pushImage(imageName, tag = 'latest') {
+        const spinner = ora('Pushing image to decentralized registry').start();
+        
+        try {
+            // 1. Save Docker image to tar
+            spinner.text = 'Exporting Docker image...';
+            const tarPath = `/tmp/${imageName.replace('/', '_')}_${tag}.tar`;
+            await docker.command(`save -o ${tarPath} ${imageName}:${tag}`);
+            
+            // 2. Upload to IPFS
+            spinner.text = 'Uploading to IPFS...';
+            const file = fs.readFileSync(tarPath);
+            const result = await this.ipfs.add(file);
+            const ipfsHash = result.cid.toString();
+            
+            // 3. Calculate image hash
+            const crypto = require('crypto');
+            const imageHash = '0x' + crypto.createHash('sha256').update(file).digest('hex');
+            
+            // 4. Register on blockchain
+            spinner.text = 'Registering on blockchain...';
+            const tx = await this.contract.pushImage(
+                imageName,
+                tag,
+                ipfsHash,
+                imageHash,
+                true // isPublic
+            );
+            await tx.wait();
+            
+            // Cleanup
+            fs.unlinkSync(tarPath);
+            
+            spinner.succeed(chalk.green(`Image pushed successfully!`));
+            console.log(chalk.blue(`IPFS Hash: ${ipfsHash}`));
+            console.log(chalk.blue(`Transaction: ${tx.hash}`));
+            
+        } catch (error) {
+            spinner.fail(chalk.red('Push failed'));
+            console.error(error.message);
+            process.exit(1);
+        }
+    }
+    
+    async pullImage(imageName, tag = 'latest') {
+        const spinner = ora('Pulling image from decentralized registry').start();
+        
+        try {
+            // 1. Get image metadata from blockchain
+            spinner.text = 'Fetching metadata from blockchain...';
+            const image = await this.contract.getImage(imageName, tag);
+            
+            // 2. Download from IPFS
+            spinner.text = 'Downloading from IPFS...';
+            const chunks = [];
+            for await (const chunk of this.ipfs.cat(image.ipfsHash)) {
+                chunks.push(chunk);
+            }
+            const imageData = Buffer.concat(chunks);
+            
+            // 3. Verify hash
+            spinner.text = 'Verifying image integrity...';
+            const crypto = require('crypto');
+            const calculatedHash = '0x' + crypto.createHash('sha256').update(imageData).digest('hex');
+            
+            if (calculatedHash !== image.imageHash) {
+                throw new Error('Image hash mismatch! Possible corruption.');
+            }
+            
+            // 4. Load into Docker
+            spinner.text = 'Loading into Docker...';
+            const tarPath = `/tmp/${imageName.replace('/', '_')}_${tag}.tar`;
+            fs.writeFileSync(tarPath, imageData);
+            await docker.command(`load -i ${tarPath}`);
+            fs.unlinkSync(tarPath);
+            
+            spinner.succeed(chalk.green(`Image pulled successfully!`));
+            console.log(chalk.blue(`Image: ${imageName}:${tag}`));
+            console.log(chalk.blue(`Publisher: ${image.publisher}`));
+            
+        } catch (error) {
+            spinner.fail(chalk.red('Pull failed'));
+            console.error(error.message);
+            process.exit(1);
+        }
+    }
+    
+    async createRepo(repoName) {
+        const spinner = ora('Creating repository').start();
+        
+        try {
+            const tx = await this.contract.createRepository(repoName);
+            await tx.wait();
+            
+            spinner.succeed(chalk.green(`Repository '${repoName}' created!`));
+            console.log(chalk.blue(`Transaction: ${tx.hash}`));
+            
+        } catch (error) {
+            spinner.fail(chalk.red('Repository creation failed'));
+            console.error(error.message);
+            process.exit(1);
+        }
+    }
+    
+    async listTags(repoName) {
+        try {
+            const tags = await this.contract.listTags(repoName);
+            
+            if (tags.length === 0) {
+                console.log(chalk.yellow('No tags found'));
+                return;
+            }
+            
+            console.log(chalk.green(`\nTags for ${repoName}:`));
+            tags.forEach(tag => console.log(`  - ${tag}`));
+            
+        } catch (error) {
+            console.error(chalk.red('Failed to list tags'));
+            console.error(error.message);
+        }
+    }
+}
+
+// CLI Commands
+program
+    .name('dreg')
+    .description('Decentralized Container Registry CLI')
+    .version('1.0.0');
+
+program
+    .command('init')
+    .description('Initialize configuration')
+    .action(() => {
+        const configDir = path.dirname(CONFIG_PATH);
+        if (!fs.existsSync(configDir)) {
+            fs.mkdirSync(configDir, { recursive: true });
+        }
+        
+        const config = {
+            ipfsUrl: 'https://ipfs.infura.io:5001',
+            rpcUrl: 'https://polygon-mumbai.infura.io/v3/YOUR_KEY',
+            contractAddress: '0x...',
+            privateKey: 'YOUR_PRIVATE_KEY'
+        };
+        
+        fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2));
+        console.log(chalk.green(`Config created at ${CONFIG_PATH}`));
+        console.log(chalk.yellow('Please update with your credentials'));
+    });
+
+program
+    .command('push <image> [tag]')
+    .description('Push image to decentralized registry')
+    .action(async (image, tag) => {
+        const registry = new DecentralizedRegistry();
+        await registry.pushImage(image, tag);
+    });
+
+program
+    .command('pull <image> [tag]')
+    .description('Pull image from decentralized registry')
+    .action(async (image, tag) => {
+        const registry = new DecentralizedRegistry();
+        await registry.pullImage(image, tag);
+    });
+
+program
+    .command('create <repo>')
+    .description('Create a new repository')
+    .action(async (repo) => {
+        const registry = new DecentralizedRegistry();
+        await registry.createRepo(repo);
+    });
+
+program
+    .command('tags <repo>')
+    .description('List all tags for a repository')
+    .action(async (repo) => {
+        const registry = new DecentralizedRegistry();
+        await registry.listTags(repo);
+    });
+
+program.parse();
+```
+
+## Usage Examples
+
+### Initialize CLI
+
+```bash
+npm install -g .
+dreg init
+# Edit ~/.dreg/config.json with your credentials
+```
+
+### Create Repository
+
+```bash
+dreg create myapp
+```
+
+### Push Image
+
+```bash
+docker build -t myapp:v1.0 .
+dreg push myapp v1.0
+```
+
+### Pull Image
+
+```bash
+dreg pull myapp v1.0
+docker run myapp:v1.0
+```
+
+## Data Flow
+
+```mermaid
+sequenceDiagram
+    participant Dev as Developer
+    participant CLI as CLI Tool
+    participant Docker as Docker
+    participant IPFS as IPFS Network
+    participant BC as Blockchain
+    
+    Note over Dev,BC: Push Operation
+    Dev->>CLI: dreg push myapp:v1
+    CLI->>Docker: Export image to tar
+    Docker-->>CLI: Image tar file
+    CLI->>IPFS: Upload tar file
+    IPFS-->>CLI: IPFS hash (QmXxx)
+    CLI->>CLI: Calculate SHA256
+    CLI->>BC: Register (name, tag, hash)
+    BC-->>CLI: Transaction receipt
+    CLI-->>Dev: Push complete
+    
+    Note over Dev,BC: Pull Operation
+    Dev->>CLI: dreg pull myapp:v1
+    CLI->>BC: Query image metadata
+    BC-->>CLI: IPFS hash + SHA256
+    CLI->>IPFS: Download by hash
+    IPFS-->>CLI: Image tar file
+    CLI->>CLI: Verify SHA256
+    CLI->>Docker: Load image
+    Docker-->>CLI: Image loaded
+    CLI-->>Dev: Pull complete
+```
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Decentralized Storage" icon="network-wired">
+    No single point of failure with IPFS
+  </Card>
+  
+  <Card title="Integrity Verification" icon="shield-check">
+    Blockchain-verified image hashes
+  </Card>
+  
+  <Card title="Access Control" icon="lock">
+    On-chain RBAC for private images
+  </Card>
+  
+  <Card title="Version History" icon="clock-rotate-left">
+    Immutable deployment history
+  </Card>
+</CardGroup>
+
+## Testing
+
+Create `test/ContainerRegistry.test.js`:
+
+```javascript
+const { expect } = require("chai");
+const { ethers } = require("hardhat");
+
+describe("ContainerRegistry", function () {
+    let registry;
+    let owner, user1, user2;
+    
+    beforeEach(async function () {
+        [owner, user1, user2] = await ethers.getSigners();
+        const Registry = await ethers.getContractFactory("ContainerRegistry");
+        registry = await Registry.deploy();
+    });
+    
+    it("Should create a repository", async function () {
+        await expect(registry.createRepository("myapp"))
+            .to.emit(registry, "RepositoryCreated")
+            .withArgs("myapp", owner.address);
+    });
+    
+    it("Should push an image", async function () {
+        await registry.createRepository("myapp");
+        
+        await expect(
+            registry.pushImage(
+                "myapp",
+                "v1.0",
+                "QmXxx",
+                ethers.id("imagehash"),
+                true
+            )
+        ).to.emit(registry, "ImagePushed");
+    });
+    
+    it("Should enforce access control", async function () {
+        await registry.createRepository("myapp");
+        
+        await expect(
+            registry.connect(user1).pushImage(
+                "myapp",
+                "v1.0",
+                "QmXxx",
+                ethers.id("imagehash"),
+                true
+            )
+        ).to.be.revertedWith("No access to repository");
+    });
+    
+    it("Should add collaborators", async function () {
+        await registry.createRepository("myapp");
+        await registry.addCollaborator("myapp", user1.address);
+        
+        await expect(
+            registry.connect(user1).pushImage(
+                "myapp",
+                "v1.0",
+                "QmXxx",
+                ethers.id("imagehash"),
+                true
+            )
+        ).to.emit(registry, "ImagePushed");
+    });
+});
+```
+
+## Resume Highlights
+
+- Built decentralized Docker registry using IPFS and blockchain technology
+- Implemented on-chain access control with role-based permissions
+- Created CLI tool for seamless Docker integration
+- Achieved cryptographic verification of container image integrity
+- Reduced dependency on centralized registry services
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="IPFS upload fails">
+    Check your IPFS node or Infura IPFS credentials:
+    ```bash
+    # Test IPFS connection
+    curl -X POST "https://ipfs.infura.io:5001/api/v0/version"
+    ```
+  </Accordion>
+  
+  <Accordion title="Docker export errors">
+    Ensure Docker daemon is running and image exists:
+    ```bash
+    docker images
+    systemctl status docker
+    ```
+  </Accordion>
+  
+  <Accordion title="Gas fees too high">
+    Use Layer 2 solutions like Polygon for lower costs:
+    ```javascript
+    // Switch to Polygon Mumbai testnet
+    rpcUrl: 'https://rpc-mumbai.maticvigil.com'
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Add Image Scanning" icon="magnifying-glass">
+    Integrate vulnerability scanning
+  </Card>
+  
+  <Card title="Implement Caching" icon="bolt">
+    Add local cache for faster pulls
+  </Card>
+  
+  <Card title="Multi-Sig Support" icon="users">
+    Require multiple approvals for pushes
+  </Card>
+  
+  <Card title="Web UI" icon="browser">
+    Build web interface for browsing
+  </Card>
+</CardGroup>

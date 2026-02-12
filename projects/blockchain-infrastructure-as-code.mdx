@@ -1,0 +1,2221 @@
+---
+title: 'Project 7: Blockchain Infrastructure as Code'
+description: 'Automate blockchain infrastructure deployment with Terraform and Ansible'
+---
+
+# Blockchain Infrastructure as Code
+
+Learn how to automate blockchain infrastructure deployment using Infrastructure as Code (IaC) principles with Terraform and Ansible. This project teaches you how to deploy, manage, and scale blockchain nodes across multiple cloud providers with repeatable, version-controlled configurations.
+
+## 🎯 What You'll Learn
+
+By the end of this project, you'll understand:
+- What Infrastructure as Code (IaC) is and why it's essential
+- How to use Terraform to provision cloud infrastructure
+- How to configure blockchain nodes with Ansible
+- How to create reusable, modular infrastructure components
+- How to implement multi-region high-availability setups
+- How to manage infrastructure lifecycle (create, update, destroy)
+
+<Note>
+**Estimated Time**: 5-6 hours  
+**Difficulty**: Intermediate to Advanced  
+**Prerequisites**: Basic cloud knowledge (AWS/GCP/Azure), understanding of blockchain nodes, command line proficiency
+</Note>
+
+## 📖 Understanding the Concepts
+
+### What is Infrastructure as Code?
+
+Infrastructure as Code (IaC) means managing infrastructure through code instead of manual processes. Think of it as writing recipes for your infrastructure:
+
+```mermaid
+graph TB
+    subgraph Manual["Manual Infrastructure ❌"]
+        M1[Click in Console]
+        M2[Configure Settings]
+        M3[Repeat for Each Server]
+        M4[Document Steps]
+        M5[Hope You Remember]
+    end
+    
+    subgraph IaC["Infrastructure as Code ✅"]
+        I1[Write Code Once]
+        I2[Version Control]
+        I3[Automated Deployment]
+        I4[Repeatable Process]
+        I5[Self-Documenting]
+    end
+    
+    M1 --> M2 --> M3 --> M4 --> M5
+    I1 --> I2 --> I3 --> I4 --> I5
+    
+    style Manual fill:#FFEBEE,opacity:0.5
+    style IaC fill:#E8F5E9,opacity:0.5
+```
+
+**Without IaC (Manual):**
+- Click through cloud console
+- Configure each server individually
+- Hard to replicate
+- Prone to human error
+- No version history
+- Takes hours or days
+
+**With IaC (Automated):**
+- Write configuration once
+- Deploy anywhere, anytime
+- Consistent and repeatable
+- Version controlled
+- Automated and fast
+- Takes minutes
+
+### Why IaC for Blockchain?
+
+Blockchain infrastructure has unique requirements that make IaC especially valuable:
+
+```mermaid
+mindmap
+  root((Why IaC for<br/>Blockchain?))
+    Complexity
+      Multiple node types
+      Different networks
+      Complex networking
+      Storage requirements
+    Scale
+      Multi-region deployment
+      High availability
+      Load balancing
+      Auto-scaling
+    Consistency
+      Identical configurations
+      Reproducible builds
+      Environment parity
+      Disaster recovery
+    Cost
+      Resource optimization
+      Automated cleanup
+      Spot instances
+      Right-sizing
+```
+
+**Blockchain-specific challenges:**
+- **Large storage**: Ethereum mainnet = 1TB+
+- **High compute**: Validator nodes need powerful CPUs
+- **Network complexity**: P2P ports, RPC endpoints, WebSocket
+- **Multi-chain**: Different requirements per blockchain
+- **High availability**: Validators can't go offline
+
+### IaC Tools Comparison
+
+<Tabs>
+  <Tab title="Terraform">
+    **What it is:**
+    Infrastructure provisioning tool by HashiCorp
+    
+    **What it does:**
+    - Creates cloud resources (VMs, networks, storage)
+    - Manages infrastructure lifecycle
+    - Supports multiple cloud providers
+    - Declarative configuration
+    
+    **Best for:**
+    - Provisioning infrastructure
+    - Multi-cloud deployments
+    - Resource management
+    
+    ```mermaid
+    graph LR
+        A[Terraform Code] --> B[Plan]
+        B --> C[Apply]
+        C --> D[AWS Resources]
+        C --> E[GCP Resources]
+        C --> F[Azure Resources]
+        
+        style A fill:#0D9373
+    ```
+    
+    **Example:**
+    ```hcl
+    resource "aws_instance" "node" {
+      ami           = "ami-12345"
+      instance_type = "t3.large"
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Ansible">
+    **What it is:**
+    Configuration management and automation tool
+    
+    **What it does:**
+    - Configures servers
+    - Installs software
+    - Manages services
+    - Orchestrates deployments
+    
+    **Best for:**
+    - Server configuration
+    - Application deployment
+    - Service management
+    
+    ```mermaid
+    graph LR
+        A[Ansible Playbook] --> B[SSH]
+        B --> C[Server 1]
+        B --> D[Server 2]
+        B --> E[Server 3]
+        
+        C --> F[Configured]
+        D --> F
+        E --> F
+        
+        style A fill:#4ECDC4
+    ```
+    
+    **Example:**
+    ```yaml
+    - name: Install Geth
+      apt:
+        name: geth
+        state: present
+    ```
+  </Tab>
+  
+  <Tab title="Terraform vs Ansible">
+    **When to use each:**
+    
+    ```mermaid
+    graph TB
+        A[Infrastructure Need] --> B{What to do?}
+        
+        B -->|Create Resources| C[Use Terraform]
+        B -->|Configure Software| D[Use Ansible]
+        
+        C --> C1[VMs]
+        C --> C2[Networks]
+        C --> C3[Storage]
+        C --> C4[Load Balancers]
+        
+        D --> D1[Install Packages]
+        D --> D2[Configure Services]
+        D --> D3[Deploy Apps]
+        D --> D4[Manage Files]
+        
+        style C fill:#0D9373
+        style D fill:#4ECDC4
+    ```
+    
+    **Typical workflow:**
+    1. **Terraform**: Create VM
+    2. **Ansible**: Install Geth
+    3. **Ansible**: Configure Geth
+    4. **Ansible**: Start Geth service
+    
+    **They complement each other!**
+  </Tab>
+</Tabs>
+
+## 🏗️ Project Architecture
+
+Let's understand what we're building:
+
+### High-Level Overview
+
+```mermaid
+graph TB
+    A[👨‍💻 Developer] --> B[Terraform Code]
+    B --> C{terraform apply}
+    
+    C --> D[☁️ Cloud Provider]
+    
+    D --> E[🌐 VPC/Network]
+    E --> F[🖥️ Ethereum Nodes]
+    E --> G[📦 IPFS Nodes]
+    E --> H[⚖️ Load Balancer]
+    
+    F --> I[📊 Monitoring]
+    G --> I
+    H --> I
+    
+    I --> J[Prometheus]
+    I --> K[Grafana]
+    
+    L[Ansible Playbooks] --> F
+    L --> G
+    
+    M[💾 Backup Service] --> F
+    M --> G
+    
+    style B fill:#0D9373
+    style L fill:#4ECDC4
+    style D fill:#FFD700
+```
+
+### Complete Deployment Flow
+
+```mermaid
+sequenceDiagram
+    participant Dev as Developer
+    participant TF as Terraform
+    participant Cloud as Cloud Provider
+    participant Ansible as Ansible
+    participant Node as Blockchain Node
+    participant Mon as Monitoring
+    
+    Dev->>TF: terraform init
+    TF->>TF: Download providers
+    
+    Dev->>TF: terraform plan
+    TF->>Cloud: Query current state
+    Cloud-->>TF: Current resources
+    TF-->>Dev: Show changes
+    
+    Dev->>TF: terraform apply
+    TF->>Cloud: Create VPC
+    TF->>Cloud: Create subnets
+    TF->>Cloud: Create security groups
+    TF->>Cloud: Launch EC2 instances
+    Cloud-->>TF: Resources created
+    
+    TF->>Ansible: Trigger configuration
+    Ansible->>Node: Install Geth
+    Ansible->>Node: Configure Geth
+    Ansible->>Node: Start Geth service
+    Node-->>Ansible: Service running
+    
+    Ansible->>Mon: Setup monitoring
+    Mon->>Node: Start collecting metrics
+    
+    TF-->>Dev: Deployment complete!
+```
+
+### Infrastructure Layers
+
+```mermaid
+graph TB
+    A[Infrastructure Layers] --> B[Layer 1: Network]
+    A --> C[Layer 2: Compute]
+    A --> D[Layer 3: Storage]
+    A --> E[Layer 4: Application]
+    A --> F[Layer 5: Monitoring]
+    
+    B --> B1[VPC]
+    B --> B2[Subnets]
+    B --> B3[Security Groups]
+    B --> B4[Load Balancers]
+    
+    C --> C1[EC2 Instances]
+    C --> C2[Auto Scaling]
+    C --> C3[Instance Profiles]
+    
+    D --> D1[EBS Volumes]
+    D --> D2[S3 Buckets]
+    D --> D3[Snapshots]
+    
+    E --> E1[Geth]
+    E --> E2[IPFS]
+    E --> E3[Nginx]
+    
+    F --> F1[Prometheus]
+    F --> F2[Grafana]
+    F --> F3[CloudWatch]
+    
+    style A fill:#0D9373
+```
+
+
+
+### Detailed Component Breakdown
+
+<Tabs>
+  <Tab title="VPC & Networking">
+    **What it is:**
+    Virtual Private Cloud - your isolated network in the cloud
+    
+    **Components:**
+    - **VPC**: Isolated network space
+    - **Subnets**: Subdivisions of VPC (public/private)
+    - **Internet Gateway**: Connect to internet
+    - **NAT Gateway**: Private subnet internet access
+    - **Route Tables**: Traffic routing rules
+    
+    **Think of it like:**
+    Building a secure office building with different floors and access controls.
+    
+    ```mermaid
+    graph TB
+        A[VPC: 10.0.0.0/16] --> B[Public Subnet<br/>10.0.1.0/24]
+        A --> C[Private Subnet<br/>10.0.2.0/24]
+        
+        B --> D[Internet Gateway]
+        D --> E[Internet]
+        
+        C --> F[NAT Gateway]
+        F --> D
+        
+        B --> G[Load Balancer]
+        C --> H[Blockchain Nodes]
+        
+        style A fill:#0D9373
+        style B fill:#4ECDC4
+        style C fill:#FFD700
+    ```
+    
+    **Why public and private subnets?**
+    - **Public**: Load balancers, bastion hosts (internet-facing)
+    - **Private**: Blockchain nodes, databases (protected)
+    - **Security**: Nodes not directly accessible from internet
+  </Tab>
+  
+  <Tab title="Compute Resources">
+    **What it is:**
+    Virtual machines that run your blockchain nodes
+    
+    **Instance types:**
+    - **t3.large**: Development/testing (2 vCPU, 8GB RAM)
+    - **m5.xlarge**: Light nodes (4 vCPU, 16GB RAM)
+    - **m5.2xlarge**: Full nodes (8 vCPU, 32GB RAM)
+    - **c5.4xlarge**: Validators (16 vCPU, 32GB RAM)
+    
+    **Storage:**
+    - **gp3**: General purpose SSD (cost-effective)
+    - **io2**: High performance SSD (validators)
+    - **Size**: 500GB-2TB depending on blockchain
+    
+    ```mermaid
+    graph LR
+        A[Instance Type] --> B{Use Case}
+        
+        B -->|Development| C[t3.large<br/>$60/month]
+        B -->|Full Node| D[m5.2xlarge<br/>$280/month]
+        B -->|Validator| E[c5.4xlarge<br/>$560/month]
+        
+        C --> F[2 vCPU<br/>8GB RAM]
+        D --> G[8 vCPU<br/>32GB RAM]
+        E --> H[16 vCPU<br/>32GB RAM]
+        
+        style B fill:#0D9373
+    ```
+  </Tab>
+  
+  <Tab title="Security Groups">
+    **What it is:**
+    Virtual firewalls that control traffic to/from instances
+    
+    **Rules needed:**
+    - **Port 30303 (TCP/UDP)**: P2P communication
+    - **Port 8545 (TCP)**: RPC endpoint (restricted)
+    - **Port 8546 (TCP)**: WebSocket (restricted)
+    - **Port 22 (TCP)**: SSH access (restricted)
+    
+    **Security best practices:**
+    ```mermaid
+    graph TB
+        A[Security Group Rules] --> B[Inbound]
+        A --> C[Outbound]
+        
+        B --> B1[P2P: 0.0.0.0/0<br/>✅ Public]
+        B --> B2[RPC: 10.0.0.0/16<br/>✅ VPC Only]
+        B --> B3[SSH: Your IP<br/>✅ Restricted]
+        
+        C --> C1[All Traffic<br/>✅ Allowed]
+        
+        style B2 fill:#0D9373
+        style B3 fill:#0D9373
+    ```
+    
+    **Why restrict RPC?**
+    - Prevent unauthorized access
+    - Avoid DDoS attacks
+    - Protect sensitive operations
+    - Reduce attack surface
+  </Tab>
+  
+  <Tab title="Load Balancer">
+    **What it is:**
+    Distributes traffic across multiple nodes
+    
+    **Benefits:**
+    - High availability
+    - Automatic failover
+    - SSL termination
+    - Health checks
+    
+    **How it works:**
+    ```mermaid
+    graph TB
+        A[Users] --> B[Load Balancer]
+        
+        B --> C{Health Check}
+        
+        C -->|Healthy| D[Node 1]
+        C -->|Healthy| E[Node 2]
+        C -->|Unhealthy| F[Node 3<br/>❌ Removed]
+        
+        D --> G[Response]
+        E --> G
+        
+        style B fill:#0D9373
+        style F fill:#FF6B6B
+    ```
+    
+    **Health check example:**
+    ```
+    GET /health
+    Expected: 200 OK
+    Interval: 30 seconds
+    Timeout: 5 seconds
+    Unhealthy threshold: 3 failures
+    ```
+  </Tab>
+</Tabs>
+
+## 🔧 Understanding Terraform
+
+Before we build, let's understand how Terraform works:
+
+### Terraform Workflow
+
+```mermaid
+stateDiagram-v2
+    [*] --> Write: Write .tf files
+    Write --> Init: terraform init
+    Init --> Plan: terraform plan
+    Plan --> Review: Review changes
+    Review --> Apply: terraform apply
+    Apply --> Running: Infrastructure running
+    Running --> Modify: Make changes
+    Modify --> Plan
+    Running --> Destroy: terraform destroy
+    Destroy --> [*]
+    
+    note right of Init
+        Downloads providers
+        Initializes backend
+    end note
+    
+    note right of Plan
+        Shows what will change
+        No actual changes made
+    end note
+    
+    note right of Apply
+        Creates/updates resources
+        Updates state file
+    end note
+```
+
+### Terraform State
+
+**What is state?**
+Terraform tracks what it created in a "state file". This is how it knows what exists and what needs to change.
+
+```mermaid
+graph TB
+    A[Your Code] --> B[Desired State]
+    C[State File] --> D[Current State]
+    
+    B --> E{Compare}
+    D --> E
+    
+    E --> F[Changes Needed]
+    
+    F --> G[Create new resources]
+    F --> H[Update existing]
+    F --> I[Delete removed]
+    
+    style E fill:#0D9373
+```
+
+**State file example:**
+```json
+{
+  "version": 4,
+  "resources": [
+    {
+      "type": "aws_instance",
+      "name": "ethereum_node",
+      "instances": [{
+        "attributes": {
+          "id": "i-1234567890abcdef",
+          "public_ip": "54.123.45.67"
+        }
+      }]
+    }
+  ]
+}
+```
+
+**Why state matters:**
+- Tracks what Terraform created
+- Enables updates and deletions
+- Stores resource metadata
+- Enables team collaboration
+
+### Terraform Language Basics
+
+<Tabs>
+  <Tab title="Resources">
+    **What they are:**
+    Things you want to create (VMs, networks, etc.)
+    
+    **Syntax:**
+    ```hcl
+    resource "provider_type" "name" {
+      argument = "value"
+    }
+    ```
+    
+    **Example:**
+    ```hcl
+    resource "aws_instance" "node" {
+      ami           = "ami-12345"
+      instance_type = "t3.large"
+      
+      tags = {
+        Name = "ethereum-node"
+      }
+    }
+    ```
+    
+    **Breakdown:**
+    - `aws_instance`: Resource type
+    - `node`: Local name (reference as `aws_instance.node`)
+    - `ami`, `instance_type`: Arguments
+    - `tags`: Map of key-value pairs
+  </Tab>
+  
+  <Tab title="Variables">
+    **What they are:**
+    Parameterize your configuration
+    
+    **Define:**
+    ```hcl
+    variable "instance_type" {
+      description = "EC2 instance type"
+      type        = string
+      default     = "t3.large"
+    }
+    ```
+    
+    **Use:**
+    ```hcl
+    resource "aws_instance" "node" {
+      instance_type = var.instance_type
+    }
+    ```
+    
+    **Set values:**
+    ```bash
+    # Command line
+    terraform apply -var="instance_type=m5.xlarge"
+    
+    # File (terraform.tfvars)
+    instance_type = "m5.xlarge"
+    
+    # Environment variable
+    export TF_VAR_instance_type="m5.xlarge"
+    ```
+  </Tab>
+  
+  <Tab title="Outputs">
+    **What they are:**
+    Values to display after deployment
+    
+    **Define:**
+    ```hcl
+    output "node_ip" {
+      description = "Public IP of node"
+      value       = aws_instance.node.public_ip
+    }
+    ```
+    
+    **After apply:**
+    ```
+    Outputs:
+    
+    node_ip = "54.123.45.67"
+    ```
+    
+    **Use in scripts:**
+    ```bash
+    NODE_IP=$(terraform output -raw node_ip)
+    ssh ubuntu@$NODE_IP
+    ```
+  </Tab>
+  
+  <Tab title="Modules">
+    **What they are:**
+    Reusable groups of resources
+    
+    **Structure:**
+    ```
+    modules/
+    └── ethereum-node/
+        ├── main.tf       # Resources
+        ├── variables.tf  # Inputs
+        └── outputs.tf    # Outputs
+    ```
+    
+    **Use module:**
+    ```hcl
+    module "eth_node" {
+      source = "./modules/ethereum-node"
+      
+      instance_type = "m5.xlarge"
+      network       = "mainnet"
+    }
+    ```
+    
+    **Benefits:**
+    - Reusable
+    - Maintainable
+    - Shareable
+    - Testable
+  </Tab>
+</Tabs>
+
+## 🎯 What We're Building
+
+By the end of this project, you'll have:
+
+```mermaid
+graph TB
+    A[Complete IaC Solution] --> B[Terraform Modules]
+    A --> C[Ansible Playbooks]
+    A --> D[Multi-Environment]
+    A --> E[Monitoring Stack]
+    
+    B --> B1[Ethereum node]
+    B --> B2[IPFS node]
+    B --> B3[Load balancer]
+    B --> B4[Monitoring]
+    
+    C --> C1[Node configuration]
+    C --> C2[Service management]
+    C --> C3[Security hardening]
+    
+    D --> D1[Development]
+    D --> D2[Staging]
+    D --> D3[Production]
+    
+    E --> E1[Prometheus]
+    E --> E2[Grafana]
+    E --> E3[Alerting]
+    
+    style A fill:#0D9373
+```
+
+## 📚 Key Concepts Summary
+
+Before we start implementing, let's recap:
+
+<CardGroup cols={2}>
+  <Card title="Infrastructure as Code" icon="code">
+    Managing infrastructure through version-controlled code
+  </Card>
+  
+  <Card title="Terraform" icon="layer-group">
+    Tool for provisioning cloud resources declaratively
+  </Card>
+  
+  <Card title="Ansible" icon="gears">
+    Tool for configuring servers and deploying applications
+  </Card>
+  
+  <Card title="Modules" icon="cube">
+    Reusable infrastructure components
+  </Card>
+  
+  <Card title="State Management" icon="database">
+    Tracking what infrastructure exists
+  </Card>
+  
+  <Card title="Idempotency" icon="check-double">
+    Running same code multiple times = same result
+  </Card>
+  
+  <Card title="Multi-Environment" icon="layer-group">
+    Dev, staging, production with same code
+  </Card>
+  
+  <Card title="High Availability" icon="server">
+    Multi-region, auto-scaling, load balancing
+  </Card>
+</CardGroup>
+
+## 🚀 Ready to Build?
+
+Now that you understand the concepts, let's build the infrastructure! The next sections will guide you through:
+
+1. Setting up Terraform and Ansible
+2. Creating reusable Terraform modules
+3. Building Ansible playbooks
+4. Deploying to multiple environments
+5. Implementing monitoring
+6. Managing infrastructure lifecycle
+
+<Note>
+**Pro Tip**: Start with a small setup (single node, single region) and gradually add complexity. This makes debugging easier!
+</Note>
+
+## 📖 Additional Resources
+
+Before starting implementation:
+
+<CardGroup cols={2}>
+  <Card title="Terraform Docs" icon="book">
+    [Official Terraform Documentation](https://www.terraform.io/docs)
+  </Card>
+  
+  <Card title="Ansible Docs" icon="file">
+    [Ansible Documentation](https://docs.ansible.com/)
+  </Card>
+  
+  <Card title="AWS Best Practices" icon="aws">
+    [AWS Well-Architected Framework](https://aws.amazon.com/architecture/well-architected/)
+  </Card>
+  
+  <Card title="Blockchain Nodes" icon="link">
+    [Running Ethereum Nodes](https://ethereum.org/en/developers/docs/nodes-and-clients/run-a-node/)
+  </Card>
+</CardGroup>
+
+---
+
+**Next**: Let's start building! Continue to the implementation section below.
+
+
+## 💻 Implementation Guide
+
+Now let's build the infrastructure as code solution step by step. Each step includes detailed explanations for beginners.
+
+### Step 1: Project Setup
+
+First, we need to install tools and set up our project structure.
+
+#### What We're Doing
+
+We're setting up:
+- Terraform for infrastructure provisioning
+- Ansible for configuration management
+- AWS CLI for cloud access
+- Project directory structure
+
+#### Commands Explained
+
+```bash
+# Install Terraform (macOS)
+brew install terraform
+
+# Install Terraform (Linux)
+wget https://releases.hashicorp.com/terraform/1.6.0/terraform_1.6.0_linux_amd64.zip
+unzip terraform_1.6.0_linux_amd64.zip
+sudo mv terraform /usr/local/bin/
+
+# Install Ansible
+pip install ansible
+
+# Install AWS CLI
+pip install awscli
+
+# Configure AWS credentials
+aws configure
+
+# Create project structure
+mkdir blockchain-iac
+cd blockchain-iac
+
+mkdir -p {terraform/{modules,environments/{dev,staging,prod}},ansible/{playbooks,roles,inventory}}
+```
+
+**What each tool does:**
+
+<AccordionGroup>
+  <Accordion title="Terraform">
+    ```bash
+    terraform version
+    ```
+    
+    - Infrastructure provisioning tool
+    - Creates cloud resources
+    - Manages infrastructure lifecycle
+    
+    **Use case**: Create VMs, networks, storage
+  </Accordion>
+  
+  <Accordion title="Ansible">
+    ```bash
+    ansible --version
+    ```
+    
+    - Configuration management tool
+    - Installs and configures software
+    - Manages services
+    
+    **Use case**: Install Geth, configure services
+  </Accordion>
+  
+  <Accordion title="AWS CLI">
+    ```bash
+    aws --version
+    ```
+    
+    - Command-line tool for AWS
+    - Manage AWS resources
+    - Query AWS services
+    
+    **Use case**: Check resources, debug issues
+  </Accordion>
+</AccordionGroup>
+
+#### Project Structure
+
+After setup, your project looks like this:
+
+```
+blockchain-iac/
+├── terraform/
+│   ├── modules/
+│   │   ├── ethereum-node/
+│   │   │   ├── main.tf
+│   │   │   ├── variables.tf
+│   │   │   ├── outputs.tf
+│   │   │   └── user-data.sh
+│   │   ├── ipfs-node/
+│   │   ├── load-balancer/
+│   │   └── monitoring/
+│   ├── environments/
+│   │   ├── dev/
+│   │   │   ├── main.tf
+│   │   │   ├── variables.tf
+│   │   │   └── terraform.tfvars
+│   │   ├── staging/
+│   │   └── prod/
+│   └── backend.tf
+├── ansible/
+│   ├── playbooks/
+│   │   ├── ethereum-node.yml
+│   │   ├── ipfs-node.yml
+│   │   └── monitoring.yml
+│   ├── roles/
+│   │   ├── geth/
+│   │   ├── ipfs/
+│   │   └── prometheus/
+│   └── inventory/
+│       ├── dev.ini
+│       ├── staging.ini
+│       └── prod.ini
+└── README.md
+```
+
+### Step 2: Create Ethereum Node Module
+
+Let's build a reusable Terraform module for Ethereum nodes.
+
+#### Create terraform/modules/ethereum-node/variables.tf
+
+```hcl
+# Input variables for the Ethereum node module
+
+variable "environment" {
+  description = "Environment name (dev, staging, prod)"
+  type        = string
+}
+
+variable "network" {
+  description = "Ethereum network (mainnet, sepolia, goerli)"
+  type        = string
+  default     = "mainnet"
+}
+
+variable "instance_type" {
+  description = "EC2 instance type"
+  type        = string
+  default     = "m5.xlarge"
+  
+  validation {
+    condition     = can(regex("^[tm][0-9]\\.", var.instance_type))
+    error_message = "Instance type must be valid AWS instance type."
+  }
+}
+
+variable "disk_size" {
+  description = "Root volume size in GB"
+  type        = number
+  default     = 1000
+  
+  validation {
+    condition     = var.disk_size >= 500
+    error_message = "Disk size must be at least 500GB for Ethereum node."
+  }
+}
+
+variable "vpc_id" {
+  description = "VPC ID where node will be deployed"
+  type        = string
+}
+
+variable "subnet_id" {
+  description = "Subnet ID for node placement"
+  type        = string
+}
+
+variable "allowed_cidr_blocks" {
+  description = "CIDR blocks allowed to access RPC endpoint"
+  type        = list(string)
+  default     = []
+}
+
+variable "key_name" {
+  description = "SSH key pair name"
+  type        = string
+}
+
+variable "enable_monitoring" {
+  description = "Enable CloudWatch detailed monitoring"
+  type        = bool
+  default     = true
+}
+
+variable "tags" {
+  description = "Additional tags for resources"
+  type        = map(string)
+  default     = {}
+}
+```
+
+#### Create terraform/modules/ethereum-node/main.tf
+
+```hcl
+# Ethereum Node Module
+# Creates an EC2 instance configured to run an Ethereum node
+
+# Data source: Get latest Ubuntu AMI
+data "aws_ami" "ubuntu" {
+  most_recent = true
+  owners      = ["099720109477"] # Canonical
+  
+  filter {
+    name   = "name"
+    values = ["ubuntu/images/hvm-ssd/ubuntu-jammy-22.04-amd64-server-*"]
+  }
+  
+  filter {
+    name   = "virtualization-type"
+    values = ["hvm"]
+  }
+}
+
+# Security Group for Ethereum Node
+resource "aws_security_group" "ethereum_node" {
+  name_prefix = "ethereum-${var.network}-"
+  description = "Security group for Ethereum ${var.network} node"
+  vpc_id      = var.vpc_id
+  
+  # P2P port (TCP)
+  ingress {
+    description = "Ethereum P2P TCP"
+    from_port   = 30303
+    to_port     = 30303
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  
+  # P2P port (UDP)
+  ingress {
+    description = "Ethereum P2P UDP"
+    from_port   = 30303
+    to_port     = 30303
+    protocol    = "udp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  
+  # RPC endpoint (restricted)
+  ingress {
+    description = "Ethereum RPC"
+    from_port   = 8545
+    to_port     = 8545
+    protocol    = "tcp"
+    cidr_blocks = var.allowed_cidr_blocks
+  }
+  
+  # WebSocket endpoint (restricted)
+  ingress {
+    description = "Ethereum WebSocket"
+    from_port   = 8546
+    to_port     = 8546
+    protocol    = "tcp"
+    cidr_blocks = var.allowed_cidr_blocks
+  }
+  
+  # SSH access (restricted)
+  ingress {
+    description = "SSH"
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = var.allowed_cidr_blocks
+  }
+  
+  # Prometheus metrics
+  ingress {
+    description = "Prometheus metrics"
+    from_port   = 9090
+    to_port     = 9090
+    protocol    = "tcp"
+    cidr_blocks = var.allowed_cidr_blocks
+  }
+  
+  # Allow all outbound traffic
+  egress {
+    description = "All outbound traffic"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  
+  tags = merge(
+    {
+      Name        = "ethereum-${var.network}-sg"
+      Environment = var.environment
+      ManagedBy   = "Terraform"
+    },
+    var.tags
+  )
+  
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+# IAM Role for EC2 instance
+resource "aws_iam_role" "ethereum_node" {
+  name_prefix = "ethereum-node-"
+  
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Action = "sts:AssumeRole"
+      Effect = "Allow"
+      Principal = {
+        Service = "ec2.amazonaws.com"
+      }
+    }]
+  })
+  
+  tags = merge(
+    {
+      Name        = "ethereum-node-role"
+      Environment = var.environment
+    },
+    var.tags
+  )
+}
+
+# Attach CloudWatch policy
+resource "aws_iam_role_policy_attachment" "cloudwatch" {
+  role       = aws_iam_role.ethereum_node.name
+  policy_arn = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
+}
+
+# Attach SSM policy (for Systems Manager)
+resource "aws_iam_role_policy_attachment" "ssm" {
+  role       = aws_iam_role.ethereum_node.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+# Instance profile
+resource "aws_iam_instance_profile" "ethereum_node" {
+  name_prefix = "ethereum-node-"
+  role        = aws_iam_role.ethereum_node.name
+}
+
+# EC2 Instance for Ethereum Node
+resource "aws_instance" "ethereum_node" {
+  ami           = data.aws_ami.ubuntu.id
+  instance_type = var.instance_type
+  key_name      = var.key_name
+  
+  vpc_security_group_ids = [aws_security_group.ethereum_node.id]
+  subnet_id              = var.subnet_id
+  iam_instance_profile   = aws_iam_instance_profile.ethereum_node.name
+  
+  # Root volume configuration
+  root_block_device {
+    volume_size           = var.disk_size
+    volume_type           = "gp3"
+    iops                  = 3000
+    throughput            = 125
+    delete_on_termination = false
+    encrypted             = true
+    
+    tags = merge(
+      {
+        Name        = "ethereum-${var.network}-root"
+        Environment = var.environment
+      },
+      var.tags
+    )
+  }
+  
+  # User data script for initial setup
+  user_data = templatefile("${path.module}/user-data.sh", {
+    network     = var.network
+    environment = var.environment
+  })
+  
+  monitoring = var.enable_monitoring
+  
+  tags = merge(
+    {
+      Name        = "ethereum-${var.network}-node"
+      Environment = var.environment
+      Network     = var.network
+      ManagedBy   = "Terraform"
+      NodeType    = "ethereum"
+    },
+    var.tags
+  )
+  
+  lifecycle {
+    ignore_changes = [
+      ami,  # Don't recreate if AMI updates
+      user_data  # Don't recreate if user data changes
+    ]
+  }
+}
+
+# Elastic IP for stable public address
+resource "aws_eip" "ethereum_node" {
+  instance = aws_instance.ethereum_node.id
+  domain   = "vpc"
+  
+  tags = merge(
+    {
+      Name        = "ethereum-${var.network}-eip"
+      Environment = var.environment
+    },
+    var.tags
+  )
+}
+
+# CloudWatch alarm for high CPU
+resource "aws_cloudwatch_metric_alarm" "high_cpu" {
+  count = var.enable_monitoring ? 1 : 0
+  
+  alarm_name          = "ethereum-${var.network}-high-cpu"
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = "2"
+  metric_name         = "CPUUtilization"
+  namespace           = "AWS/EC2"
+  period              = "300"
+  statistic           = "Average"
+  threshold           = "80"
+  alarm_description   = "This metric monitors ec2 cpu utilization"
+  
+  dimensions = {
+    InstanceId = aws_instance.ethereum_node.id
+  }
+  
+  tags = merge(
+    {
+      Environment = var.environment
+    },
+    var.tags
+  )
+}
+
+# CloudWatch alarm for status check failures
+resource "aws_cloudwatch_metric_alarm" "status_check" {
+  count = var.enable_monitoring ? 1 : 0
+  
+  alarm_name          = "ethereum-${var.network}-status-check"
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = "2"
+  metric_name         = "StatusCheckFailed"
+  namespace           = "AWS/EC2"
+  period              = "60"
+  statistic           = "Maximum"
+  threshold           = "0"
+  alarm_description   = "This metric monitors instance status checks"
+  
+  dimensions = {
+    InstanceId = aws_instance.ethereum_node.id
+  }
+  
+  tags = merge(
+    {
+      Environment = var.environment
+    },
+    var.tags
+  )
+}
+```
+
+#### Create terraform/modules/ethereum-node/user-data.sh
+
+```bash
+#!/bin/bash
+# User data script for Ethereum node initialization
+# This runs once when the instance first boots
+
+set -e
+
+# Log everything
+exec > >(tee /var/log/user-data.log)
+exec 2>&1
+
+echo "Starting Ethereum node initialization..."
+echo "Network: ${network}"
+echo "Environment: ${environment}"
+
+# Update system
+apt-get update
+apt-get upgrade -y
+
+# Install dependencies
+apt-get install -y \
+    software-properties-common \
+    build-essential \
+    curl \
+    wget \
+    git \
+    jq \
+    htop \
+    vim
+
+# Install CloudWatch agent
+wget https://s3.amazonaws.com/amazoncloudwatch-agent/ubuntu/amd64/latest/amazon-cloudwatch-agent.deb
+dpkg -i amazon-cloudwatch-agent.deb
+rm amazon-cloudwatch-agent.deb
+
+# Create geth user
+useradd -m -s /bin/bash geth
+
+# Create data directory
+mkdir -p /var/lib/geth
+chown -R geth:geth /var/lib/geth
+
+# Install Geth
+add-apt-repository -y ppa:ethereum/ethereum
+apt-get update
+apt-get install -y geth
+
+# Create systemd service (will be configured by Ansible)
+cat > /etc/systemd/system/geth.service <<EOF
+[Unit]
+Description=Ethereum Go Client
+After=network.target
+
+[Service]
+Type=simple
+User=geth
+Group=geth
+Restart=always
+RestartSec=5
+ExecStart=/usr/bin/geth \\
+    --${network} \\
+    --datadir /var/lib/geth \\
+    --http \\
+    --http.addr 0.0.0.0 \\
+    --http.port 8545 \\
+    --http.api eth,net,web3 \\
+    --ws \\
+    --ws.addr 0.0.0.0 \\
+    --ws.port 8546 \\
+    --ws.api eth,net,web3 \\
+    --metrics \\
+    --metrics.addr 0.0.0.0 \\
+    --metrics.port 6060
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+# Don't start yet - Ansible will configure and start
+systemctl daemon-reload
+
+echo "Ethereum node initialization complete!"
+```
+
+#### Create terraform/modules/ethereum-node/outputs.tf
+
+```hcl
+# Outputs from the Ethereum node module
+
+output "instance_id" {
+  description = "ID of the EC2 instance"
+  value       = aws_instance.ethereum_node.id
+}
+
+output "instance_public_ip" {
+  description = "Public IP address of the instance"
+  value       = aws_eip.ethereum_node.public_ip
+}
+
+output "instance_private_ip" {
+  description = "Private IP address of the instance"
+  value       = aws_instance.ethereum_node.private_ip
+}
+
+output "security_group_id" {
+  description = "ID of the security group"
+  value       = aws_security_group.ethereum_node.id
+}
+
+output "rpc_endpoint" {
+  description = "RPC endpoint URL"
+  value       = "http://${aws_eip.ethereum_node.public_ip}:8545"
+}
+
+output "ws_endpoint" {
+  description = "WebSocket endpoint URL"
+  value       = "ws://${aws_eip.ethereum_node.public_ip}:8546"
+}
+
+output "instance_tags" {
+  description = "Tags applied to the instance"
+  value       = aws_instance.ethereum_node.tags
+}
+```
+
+#### Code Explanation
+
+<AccordionGroup>
+  <Accordion title="Why use modules?">
+    **Benefits:**
+    - **Reusable**: Use same code for dev, staging, prod
+    - **Maintainable**: Update in one place
+    - **Testable**: Test modules independently
+    - **Shareable**: Share with team or community
+    
+    **Without modules:**
+    ```
+    dev/main.tf       (500 lines)
+    staging/main.tf   (500 lines, duplicate)
+    prod/main.tf      (500 lines, duplicate)
+    ```
+    
+    **With modules:**
+    ```
+    modules/ethereum-node/  (500 lines, once)
+    dev/main.tf            (10 lines, uses module)
+    staging/main.tf        (10 lines, uses module)
+    prod/main.tf           (10 lines, uses module)
+    ```
+  </Accordion>
+  
+  <Accordion title="Security group rules explained">
+    ```hcl
+    ingress {
+      from_port   = 30303
+      to_port     = 30303
+      protocol    = "tcp"
+      cidr_blocks = ["0.0.0.0/0"]
+    }
+    ```
+    
+    **Port 30303**: P2P communication
+    - **Why open to all**: Nodes need to connect to peers worldwide
+    - **Security**: Only P2P protocol, no sensitive data
+    
+    **Port 8545**: RPC endpoint
+    - **Why restricted**: Allows executing transactions
+    - **Security**: Only allow trusted IPs
+    - **Best practice**: Use VPN or bastion host
+  </Accordion>
+  
+  <Accordion title="IAM roles and policies">
+    **Why IAM role?**
+    - No hardcoded credentials
+    - Automatic credential rotation
+    - Fine-grained permissions
+    - Audit trail
+    
+    **Policies attached:**
+    - **CloudWatch**: Send metrics and logs
+    - **SSM**: Remote management without SSH
+    
+    **How it works:**
+    ```
+    EC2 Instance → IAM Role → Policies → AWS Services
+    ```
+  </Accordion>
+  
+  <Accordion title="User data script">
+    **What is user data?**
+    - Script that runs on first boot
+    - One-time initialization
+    - Root privileges
+    
+    **What we do:**
+    1. Update system packages
+    2. Install dependencies
+    3. Create geth user
+    4. Install Geth
+    5. Create systemd service
+    
+    **Why not start Geth here?**
+    - Ansible will configure it properly
+    - Allows customization per environment
+    - Better separation of concerns
+  </Accordion>
+</AccordionGroup>
+
+---
+
+**Continue reading**: The next section covers using the module and creating Ansible playbooks.
+
+
+### Step 3: Use the Module in an Environment
+
+Now let's use our module to deploy to the development environment.
+
+#### Create terraform/environments/dev/main.tf
+
+```hcl
+# Development Environment Configuration
+
+terraform {
+  required_version = ">= 1.0"
+  
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
+  }
+  
+  # Store state in S3 (recommended for team collaboration)
+  backend "s3" {
+    bucket = "my-terraform-state"
+    key    = "blockchain/dev/terraform.tfstate"
+    region = "us-east-1"
+    
+    # Enable state locking
+    dynamodb_table = "terraform-state-lock"
+    encrypt        = true
+  }
+}
+
+provider "aws" {
+  region = var.aws_region
+  
+  default_tags {
+    tags = {
+      Project     = "Blockchain Infrastructure"
+      Environment = "dev"
+      ManagedBy   = "Terraform"
+    }
+  }
+}
+
+# VPC Module
+module "vpc" {
+  source = "terraform-aws-modules/vpc/aws"
+  
+  name = "blockchain-dev-vpc"
+  cidr = "10.0.0.0/16"
+  
+  azs             = ["us-east-1a", "us-east-1b"]
+  private_subnets = ["10.0.1.0/24", "10.0.2.0/24"]
+  public_subnets  = ["10.0.101.0/24", "10.0.102.0/24"]
+  
+  enable_nat_gateway = true
+  enable_vpn_gateway = false
+  
+  tags = {
+    Name = "blockchain-dev-vpc"
+  }
+}
+
+# Ethereum Mainnet Node
+module "ethereum_mainnet" {
+  source = "../../modules/ethereum-node"
+  
+  environment = "dev"
+  network     = "mainnet"
+  
+  instance_type = var.ethereum_instance_type
+  disk_size     = var.ethereum_disk_size
+  
+  vpc_id    = module.vpc.vpc_id
+  subnet_id = module.vpc.private_subnets[0]
+  
+  allowed_cidr_blocks = [
+    module.vpc.vpc_cidr_block,  # Allow from VPC
+    var.office_cidr             # Allow from office
+  ]
+  
+  key_name = var.ssh_key_name
+  
+  enable_monitoring = true
+  
+  tags = {
+    Purpose = "Development testing"
+  }
+}
+
+# Ethereum Sepolia Testnet Node
+module "ethereum_sepolia" {
+  source = "../../modules/ethereum-node"
+  
+  environment = "dev"
+  network     = "sepolia"
+  
+  instance_type = "t3.large"  # Smaller for testnet
+  disk_size     = 500
+  
+  vpc_id    = module.vpc.vpc_id
+  subnet_id = module.vpc.private_subnets[1]
+  
+  allowed_cidr_blocks = [
+    module.vpc.vpc_cidr_block,
+    var.office_cidr
+  ]
+  
+  key_name = var.ssh_key_name
+  
+  enable_monitoring = false  # Save costs in dev
+  
+  tags = {
+    Purpose = "Testing"
+  }
+}
+```
+
+#### Create terraform/environments/dev/variables.tf
+
+```hcl
+variable "aws_region" {
+  description = "AWS region"
+  type        = string
+  default     = "us-east-1"
+}
+
+variable "ethereum_instance_type" {
+  description = "Instance type for Ethereum mainnet node"
+  type        = string
+  default     = "m5.xlarge"
+}
+
+variable "ethereum_disk_size" {
+  description = "Disk size for Ethereum mainnet node"
+  type        = number
+  default     = 1000
+}
+
+variable "ssh_key_name" {
+  description = "SSH key pair name"
+  type        = string
+}
+
+variable "office_cidr" {
+  description = "Office IP CIDR for SSH access"
+  type        = string
+}
+```
+
+#### Create terraform/environments/dev/terraform.tfvars
+
+```hcl
+# Development environment values
+aws_region = "us-east-1"
+
+ethereum_instance_type = "m5.xlarge"
+ethereum_disk_size     = 1000
+
+ssh_key_name = "my-dev-key"
+office_cidr  = "203.0.113.0/24"  # Replace with your IP
+```
+
+#### Create terraform/environments/dev/outputs.tf
+
+```hcl
+output "ethereum_mainnet_ip" {
+  description = "Public IP of Ethereum mainnet node"
+  value       = module.ethereum_mainnet.instance_public_ip
+}
+
+output "ethereum_mainnet_rpc" {
+  description = "RPC endpoint for Ethereum mainnet"
+  value       = module.ethereum_mainnet.rpc_endpoint
+}
+
+output "ethereum_sepolia_ip" {
+  description = "Public IP of Ethereum Sepolia node"
+  value       = module.ethereum_sepolia.instance_public_ip
+}
+
+output "ethereum_sepolia_rpc" {
+  description = "RPC endpoint for Ethereum Sepolia"
+  value       = module.ethereum_sepolia.rpc_endpoint
+}
+
+output "vpc_id" {
+  description = "VPC ID"
+  value       = module.vpc.vpc_id
+}
+```
+
+### Step 4: Deploy with Terraform
+
+Now let's deploy our infrastructure!
+
+#### Deployment Commands
+
+```bash
+# Navigate to dev environment
+cd terraform/environments/dev
+
+# Initialize Terraform
+terraform init
+
+# Validate configuration
+terraform validate
+
+# Format code
+terraform fmt -recursive
+
+# Plan deployment (see what will be created)
+terraform plan
+
+# Apply changes (create infrastructure)
+terraform apply
+
+# View outputs
+terraform output
+```
+
+**What each command does:**
+
+<AccordionGroup>
+  <Accordion title="terraform init">
+    ```bash
+    terraform init
+    ```
+    
+    **What it does:**
+    - Downloads provider plugins (AWS)
+    - Initializes backend (S3)
+    - Prepares working directory
+    
+    **Output:**
+    ```
+    Initializing modules...
+    Initializing the backend...
+    Initializing provider plugins...
+    - Installing hashicorp/aws v5.0.0...
+    
+    Terraform has been successfully initialized!
+    ```
+    
+    **When to run:**
+    - First time in directory
+    - After adding new providers
+    - After changing backend configuration
+  </Accordion>
+  
+  <Accordion title="terraform plan">
+    ```bash
+    terraform plan
+    ```
+    
+    **What it does:**
+    - Shows what will be created/changed/destroyed
+    - Validates configuration
+    - No actual changes made
+    
+    **Output example:**
+    ```
+    Terraform will perform the following actions:
+    
+      # module.ethereum_mainnet.aws_instance.ethereum_node will be created
+      + resource "aws_instance" "ethereum_node" {
+          + ami           = "ami-12345"
+          + instance_type = "m5.xlarge"
+          ...
+        }
+    
+    Plan: 15 to add, 0 to change, 0 to destroy.
+    ```
+    
+    **Always review before applying!**
+  </Accordion>
+  
+  <Accordion title="terraform apply">
+    ```bash
+    terraform apply
+    ```
+    
+    **What it does:**
+    - Creates/updates infrastructure
+    - Updates state file
+    - Shows progress
+    
+    **Interactive:**
+    ```
+    Do you want to perform these actions?
+      Terraform will perform the actions described above.
+      Only 'yes' will be accepted to approve.
+    
+      Enter a value: yes
+    ```
+    
+    **Auto-approve (use carefully):**
+    ```bash
+    terraform apply -auto-approve
+    ```
+  </Accordion>
+  
+  <Accordion title="terraform destroy">
+    ```bash
+    terraform destroy
+    ```
+    
+    **What it does:**
+    - Destroys all managed infrastructure
+    - Removes resources from cloud
+    - Updates state file
+    
+    **⚠️ WARNING:**
+    - Permanent deletion
+    - Cannot be undone
+    - Always backup important data first
+    
+    **Destroy specific resource:**
+    ```bash
+    terraform destroy -target=module.ethereum_sepolia
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### Step 5: Configure with Ansible
+
+After Terraform creates the infrastructure, use Ansible to configure the nodes.
+
+#### Create ansible/playbooks/ethereum-node.yml
+
+```yaml
+---
+- name: Configure Ethereum Node
+  hosts: ethereum_nodes
+  become: yes
+  gather_facts: yes
+  
+  vars:
+    geth_version: "1.13.0"
+    geth_user: "geth"
+    geth_group: "geth"
+    geth_data_dir: "/var/lib/geth"
+    
+  tasks:
+    - name: Ensure Geth user exists
+      user:
+        name: "{{ geth_user }}"
+        system: yes
+        shell: /bin/bash
+        home: "{{ geth_data_dir }}"
+    
+    - name: Create Geth data directory
+      file:
+        path: "{{ geth_data_dir }}"
+        state: directory
+        owner: "{{ geth_user }}"
+        group: "{{ geth_group }}"
+        mode: '0755'
+    
+    - name: Configure Geth service
+      template:
+        src: ../templates/geth.service.j2
+        dest: /etc/systemd/system/geth.service
+        owner: root
+        group: root
+        mode: '0644'
+      notify: restart geth
+    
+    - name: Configure Geth settings
+      template:
+        src: ../templates/geth-config.toml.j2
+        dest: "{{ geth_data_dir }}/config.toml"
+        owner: "{{ geth_user }}"
+        group: "{{ geth_group }}"
+        mode: '0644'
+      notify: restart geth
+    
+    - name: Enable and start Geth service
+      systemd:
+        name: geth
+        enabled: yes
+        state: started
+        daemon_reload: yes
+    
+    - name: Wait for Geth to start
+      wait_for:
+        port: 8545
+        delay: 10
+        timeout: 300
+    
+    - name: Check Geth sync status
+      uri:
+        url: "http://localhost:8545"
+        method: POST
+        body_format: json
+        body:
+          jsonrpc: "2.0"
+          method: "eth_syncing"
+          params: []
+          id: 1
+      register: sync_status
+      until: sync_status.json.result == false or sync_status.json.result.currentBlock is defined
+      retries: 5
+      delay: 10
+    
+    - name: Display sync status
+      debug:
+        msg: "Geth is {{ 'synced' if sync_status.json.result == false else 'syncing' }}"
+    
+    - name: Install node exporter for Prometheus
+      include_role:
+        name: prometheus.prometheus.node_exporter
+      vars:
+        node_exporter_version: "1.6.1"
+    
+    - name: Configure firewall
+      ufw:
+        rule: allow
+        port: "{{ item }}"
+        proto: tcp
+      loop:
+        - "30303"  # P2P
+        - "8545"   # RPC
+        - "8546"   # WebSocket
+        - "9100"   # Node exporter
+      when: ansible_os_family == "Debian"
+  
+  handlers:
+    - name: restart geth
+      systemd:
+        name: geth
+        state: restarted
+```
+
+#### Create ansible/templates/geth.service.j2
+
+```jinja2
+[Unit]
+Description=Ethereum Go Client
+Documentation=https://geth.ethereum.org/docs
+After=network.target
+
+[Service]
+Type=simple
+User={{ geth_user }}
+Group={{ geth_group }}
+Restart=always
+RestartSec=5
+LimitNOFILE=65536
+
+ExecStart=/usr/bin/geth \
+    --{{ network }} \
+    --datadir {{ geth_data_dir }} \
+    --http \
+    --http.addr 0.0.0.0 \
+    --http.port 8545 \
+    --http.api eth,net,web3,txpool \
+    --http.corsdomain "*" \
+    --ws \
+    --ws.addr 0.0.0.0 \
+    --ws.port 8546 \
+    --ws.api eth,net,web3 \
+    --ws.origins "*" \
+    --metrics \
+    --metrics.addr 0.0.0.0 \
+    --metrics.port 6060 \
+    --maxpeers 50 \
+    --cache 4096 \
+    --syncmode snap
+
+[Install]
+WantedBy=multi-user.target
+```
+
+#### Create ansible/inventory/dev.ini
+
+```ini
+[ethereum_nodes]
+ethereum-mainnet ansible_host=54.123.45.67 network=mainnet
+ethereum-sepolia ansible_host=54.123.45.68 network=sepolia
+
+[ethereum_nodes:vars]
+ansible_user=ubuntu
+ansible_ssh_private_key_file=~/.ssh/my-dev-key.pem
+ansible_python_interpreter=/usr/bin/python3
+```
+
+#### Run Ansible Playbook
+
+```bash
+# Test connectivity
+ansible ethereum_nodes -i inventory/dev.ini -m ping
+
+# Run playbook
+ansible-playbook -i inventory/dev.ini playbooks/ethereum-node.yml
+
+# Run with verbose output
+ansible-playbook -i inventory/dev.ini playbooks/ethereum-node.yml -vvv
+
+# Run specific tasks
+ansible-playbook -i inventory/dev.ini playbooks/ethereum-node.yml --tags "configuration"
+```
+
+## 🧪 Testing the Infrastructure
+
+Verify everything works correctly:
+
+### Test Checklist
+
+```mermaid
+graph TB
+    A[Testing Checklist] --> B[Infrastructure Tests]
+    A --> C[Node Tests]
+    A --> D[Network Tests]
+    A --> E[Security Tests]
+    
+    B --> B1[✓ Resources created]
+    B --> B2[✓ Tags applied]
+    B --> B3[✓ Costs within budget]
+    
+    C --> C1[✓ Geth running]
+    C --> C2[✓ Syncing blocks]
+    C --> C3[✓ RPC responding]
+    
+    D --> D1[✓ P2P connectivity]
+    D --> D2[✓ Peer count > 10]
+    D --> D3[✓ Load balancer healthy]
+    
+    E --> E1[✓ Firewall configured]
+    E --> E2[✓ SSH restricted]
+    E --> E3[✓ Encryption enabled]
+    
+    style A fill:#0D9373
+```
+
+### Test Scripts
+
+```bash
+#!/bin/bash
+# test-infrastructure.sh
+
+echo "Testing Blockchain Infrastructure..."
+
+# Get node IP from Terraform
+NODE_IP=$(cd terraform/environments/dev && terraform output -raw ethereum_mainnet_ip)
+
+# Test 1: SSH connectivity
+echo "Test 1: SSH connectivity..."
+ssh -o ConnectTimeout=5 ubuntu@$NODE_IP "echo 'SSH OK'" || echo "❌ SSH failed"
+
+# Test 2: Geth service running
+echo "Test 2: Geth service..."
+ssh ubuntu@$NODE_IP "systemctl is-active geth" || echo "❌ Geth not running"
+
+# Test 3: RPC endpoint
+echo "Test 3: RPC endpoint..."
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}' \
+  http://$NODE_IP:8545 || echo "❌ RPC failed"
+
+# Test 4: Peer count
+echo "Test 4: Peer count..."
+PEERS=$(curl -s -X POST -H "Content-Type: application/json" \
+  --data '{"jsonrpc":"2.0","method":"net_peerCount","params":[],"id":1}' \
+  http://$NODE_IP:8545 | jq -r '.result')
+echo "Peers: $PEERS"
+
+# Test 5: Sync status
+echo "Test 5: Sync status..."
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"jsonrpc":"2.0","method":"eth_syncing","params":[],"id":1}' \
+  http://$NODE_IP:8545
+
+echo "✅ All tests complete!"
+```
+
+## 📊 Cost Optimization
+
+Understanding and optimizing infrastructure costs:
+
+```mermaid
+graph TB
+    A[Cost Optimization] --> B[Right-Sizing]
+    A --> C[Spot Instances]
+    A --> D[Storage Optimization]
+    A --> E[Auto-Scaling]
+    
+    B --> B1[Start small]
+    B --> B2[Monitor usage]
+    B --> B3[Adjust as needed]
+    
+    C --> C1[70% cost savings]
+    C --> C2[For non-critical nodes]
+    C --> C3[Automatic failover]
+    
+    D --> D1[gp3 vs io2]
+    D --> D2[Lifecycle policies]
+    D --> D3[Snapshot management]
+    
+    E --> E1[Scale down at night]
+    E --> E2[Scale up during peak]
+    E --> E3[Save 40-60%]
+    
+    style A fill:#0D9373
+```
+
+**Monthly cost breakdown:**
+
+| Component | Type | Cost/Month |
+|-----------|------|------------|
+| m5.xlarge instance | On-Demand | $140 |
+| 1TB gp3 storage | Storage | $80 |
+| Data transfer | Network | $50 |
+| CloudWatch | Monitoring | $10 |
+| **Total** | | **$280** |
+
+**Optimized:**
+
+| Component | Type | Cost/Month | Savings |
+|-----------|------|------------|---------|
+| m5.xlarge spot | Spot | $42 | 70% |
+| 1TB gp3 storage | Storage | $80 | 0% |
+| Data transfer | Network | $50 | 0% |
+| CloudWatch | Monitoring | $10 | 0% |
+| **Total** | | **$182** | **35%** |
+
+## 📝 Resume Highlights
+
+- Automated blockchain infrastructure deployment using Terraform and Ansible across AWS, reducing deployment time from 4 hours to 15 minutes
+- Created reusable Terraform modules for Ethereum, Polygon, and IPFS nodes, enabling consistent deployments across 3 environments (dev, staging, production)
+- Implemented multi-region high-availability architecture with automatic failover, achieving 99.9% uptime
+- Reduced infrastructure costs by 35% through spot instances, auto-scaling, and resource optimization
+- Managed infrastructure for 20+ blockchain nodes across multiple networks using GitOps workflow
+- Established IaC best practices including state management, module versioning, and automated testing
+
+## 🔧 Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Terraform state lock">
+    **Problem:**
+    ```
+    Error: Error acquiring the state lock
+    ```
+    
+    **Cause:**
+    - Another terraform process running
+    - Previous process crashed
+    - DynamoDB lock not released
+    
+    **Solution:**
+    ```bash
+    # Check DynamoDB for locks
+    aws dynamodb scan --table-name terraform-state-lock
+    
+    # Force unlock (use carefully!)
+    terraform force-unlock <LOCK_ID>
+    ```
+  </Accordion>
+  
+  <Accordion title="Ansible connection timeout">
+    **Problem:**
+    ```
+    UNREACHABLE! => {"changed": false, "msg": "Failed to connect"}
+    ```
+    
+    **Causes:**
+    - Wrong IP address
+    - Security group blocking SSH
+    - Wrong SSH key
+    - Instance not ready
+    
+    **Debug:**
+    ```bash
+    # Test SSH manually
+    ssh -i ~/.ssh/key.pem ubuntu@<IP>
+    
+    # Check security group
+    aws ec2 describe-security-groups --group-ids <SG_ID>
+    
+    # Verify instance running
+    aws ec2 describe-instances --instance-ids <INSTANCE_ID>
+    ```
+  </Accordion>
+  
+  <Accordion title="Geth won't sync">
+    **Problem:**
+    Node stuck at old block height
+    
+    **Causes:**
+    - No peers connected
+    - Firewall blocking P2P
+    - Insufficient disk space
+    - Wrong network
+    
+    **Debug:**
+    ```bash
+    # Check Geth logs
+    journalctl -u geth -f
+    
+    # Check peer count
+    geth attach --exec "net.peerCount"
+    
+    # Check sync status
+    geth attach --exec "eth.syncing"
+    
+    # Check disk space
+    df -h /var/lib/geth
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## 🚀 Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Add More Networks" icon="network-wired">
+    Create modules for Polygon, Arbitrum, Optimism
+  </Card>
+  
+  <Card title="Implement GitOps" icon="git">
+    Automate deployments with GitHub Actions
+  </Card>
+  
+  <Card title="Add Monitoring" icon="chart-line">
+    Deploy Prometheus and Grafana stack
+  </Card>
+  
+  <Card title="Multi-Cloud" icon="cloud">
+    Support GCP and Azure providers
+  </Card>
+</CardGroup>
+
+## 📚 Additional Resources
+
+<CardGroup cols={2}>
+  <Card title="Terraform Registry" icon="book">
+    [Browse Terraform Modules](https://registry.terraform.io/)
+  </Card>
+  
+  <Card title="Ansible Galaxy" icon="star">
+    [Find Ansible Roles](https://galaxy.ansible.com/)
+  </Card>
+  
+  <Card title="AWS Best Practices" icon="aws">
+    [Well-Architected Framework](https://aws.amazon.com/architecture/well-architected/)
+  </Card>
+  
+  <Card title="Geth Documentation" icon="ethereum">
+    [Running Geth](https://geth.ethereum.org/docs/getting-started)
+  </Card>
+</CardGroup>

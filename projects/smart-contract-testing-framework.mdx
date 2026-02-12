@@ -1,0 +1,600 @@
+---
+title: 'Project 6: Smart Contract Testing Framework'
+description: 'Automated testing and fuzzing framework for smart contracts'
+---
+
+# Smart Contract Testing Framework
+
+Build a comprehensive testing framework for smart contracts with unit tests, integration tests, fuzzing, and formal verification.
+
+## Project Overview
+
+This project creates a testing framework that:
+- Automates unit and integration testing
+- Performs fuzz testing to find edge cases
+- Generates test coverage reports
+- Integrates with CI/CD pipelines
+- Provides gas optimization analysis
+
+## Architecture
+
+```mermaid
+graph TB
+    A[Smart Contract] --> B[Testing Framework]
+    B --> C[Unit Tests]
+    B --> D[Integration Tests]
+    B --> E[Fuzz Testing]
+    B --> F[Formal Verification]
+    
+    C --> G[Test Runner]
+    D --> G
+    E --> G
+    F --> G
+    
+    G --> H[Coverage Report]
+    G --> I[Gas Analysis]
+    G --> J[Security Report]
+    
+    H --> K[CI/CD Pipeline]
+    I --> K
+    J --> K
+    
+    style B fill:#0D9373
+    style G fill:#4ECDC4
+    style K fill:#FF6B6B
+```
+
+## Technology Stack
+
+<CardGroup cols={2}>
+  <Card title="Testing Framework" icon="vial">
+    Hardhat, Foundry
+  </Card>
+  
+  <Card title="Fuzzing" icon="shuffle">
+    Echidna, Foundry Fuzz
+  </Card>
+  
+  <Card title="Formal Verification" icon="check-double">
+    Certora, K Framework
+  </Card>
+  
+  <Card title="Coverage" icon="chart-pie">
+    solidity-coverage
+  </Card>
+</CardGroup>
+
+## Implementation Steps
+
+### Step 1: Sample Contract to Test
+
+Create `contracts/TokenVault.sol`:
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.19;
+
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/security/ReentrancyGuard.sol";
+
+contract TokenVault is ReentrancyGuard {
+    mapping(address => mapping(address => uint256)) public balances;
+    
+    event Deposited(address indexed user, address indexed token, uint256 amount);
+    event Withdrawn(address indexed user, address indexed token, uint256 amount);
+    
+    function deposit(address token, uint256 amount) external nonReentrant {
+        require(amount > 0, "Amount must be greater than 0");
+        require(
+            IERC20(token).transferFrom(msg.sender, address(this), amount),
+            "Transfer failed"
+        );
+        
+        balances[msg.sender][token] += amount;
+        emit Deposited(msg.sender, token, amount);
+    }
+    
+    function withdraw(address token, uint256 amount) external nonReentrant {
+        require(amount > 0, "Amount must be greater than 0");
+        require(balances[msg.sender][token] >= amount, "Insufficient balance");
+        
+        balances[msg.sender][token] -= amount;
+        require(IERC20(token).transfer(msg.sender, amount), "Transfer failed");
+        
+        emit Withdrawn(msg.sender, token, amount);
+    }
+    
+    function getBalance(address user, address token) external view returns (uint256) {
+        return balances[user][token];
+    }
+}
+```
+
+### Step 2: Comprehensive Unit Tests
+
+Create `test/TokenVault.test.js`:
+
+```javascript
+const { expect } = require("chai");
+const { ethers } = require("hardhat");
+const { loadFixture } = require("@nomicfoundation/hardhat-network-helpers");
+
+describe("TokenVault", function () {
+    async function deployFixture() {
+        const [owner, user1, user2] = await ethers.getSigners();
+        
+        // Deploy mock ERC20 token
+        const Token = await ethers.getContractFactory("MockERC20");
+        const token = await Token.deploy("Test Token", "TEST", ethers.parseEther("1000000"));
+        
+        // Deploy vault
+        const Vault = await ethers.getContractFactory("TokenVault");
+        const vault = await Vault.deploy();
+        
+        // Transfer tokens to users
+        await token.transfer(user1.address, ethers.parseEther("1000"));
+        await token.transfer(user2.address, ethers.parseEther("1000"));
+        
+        return { vault, token, owner, user1, user2 };
+    }
+    
+    describe("Deployment", function () {
+        it("Should deploy successfully", async function () {
+            const { vault } = await loadFixture(deployFixture);
+            expect(await vault.getAddress()).to.be.properAddress;
+        });
+    });
+    
+    describe("Deposits", function () {
+        it("Should allow deposits", async function () {
+            const { vault, token, user1 } = await loadFixture(deployFixture);
+            const amount = ethers.parseEther("100");
+            
+            await token.connect(user1).approve(await vault.getAddress(), amount);
+            
+            await expect(vault.connect(user1).deposit(await token.getAddress(), amount))
+                .to.emit(vault, "Deposited")
+                .withArgs(user1.address, await token.getAddress(), amount);
+            
+            expect(await vault.getBalance(user1.address, await token.getAddress()))
+                .to.equal(amount);
+        });
+        
+        it("Should reject zero deposits", async function () {
+            const { vault, token, user1 } = await loadFixture(deployFixture);
+            
+            await expect(
+                vault.connect(user1).deposit(await token.getAddress(), 0)
+            ).to.be.revertedWith("Amount must be greater than 0");
+        });
+        
+        it("Should reject deposits without approval", async function () {
+            const { vault, token, user1 } = await loadFixture(deployFixture);
+            const amount = ethers.parseEther("100");
+            
+            await expect(
+                vault.connect(user1).deposit(await token.getAddress(), amount)
+            ).to.be.reverted;
+        });
+        
+        it("Should handle multiple deposits", async function () {
+            const { vault, token, user1 } = await loadFixture(deployFixture);
+            const amount1 = ethers.parseEther("100");
+            const amount2 = ethers.parseEther("50");
+            
+            await token.connect(user1).approve(await vault.getAddress(), amount1 + amount2);
+            
+            await vault.connect(user1).deposit(await token.getAddress(), amount1);
+            await vault.connect(user1).deposit(await token.getAddress(), amount2);
+            
+            expect(await vault.getBalance(user1.address, await token.getAddress()))
+                .to.equal(amount1 + amount2);
+        });
+    });
+    
+    describe("Withdrawals", function () {
+        it("Should allow withdrawals", async function () {
+            const { vault, token, user1 } = await loadFixture(deployFixture);
+            const amount = ethers.parseEther("100");
+            
+            // Deposit first
+            await token.connect(user1).approve(await vault.getAddress(), amount);
+            await vault.connect(user1).deposit(await token.getAddress(), amount);
+            
+            // Withdraw
+            await expect(vault.connect(user1).withdraw(await token.getAddress(), amount))
+                .to.emit(vault, "Withdrawn")
+                .withArgs(user1.address, await token.getAddress(), amount);
+            
+            expect(await vault.getBalance(user1.address, await token.getAddress()))
+                .to.equal(0);
+        });
+        
+        it("Should reject withdrawals exceeding balance", async function () {
+            const { vault, token, user1 } = await loadFixture(deployFixture);
+            const amount = ethers.parseEther("100");
+            
+            await expect(
+                vault.connect(user1).withdraw(await token.getAddress(), amount)
+            ).to.be.revertedWith("Insufficient balance");
+        });
+        
+        it("Should reject zero withdrawals", async function () {
+            const { vault, token, user1 } = await loadFixture(deployFixture);
+            
+            await expect(
+                vault.connect(user1).withdraw(await token.getAddress(), 0)
+            ).to.be.revertedWith("Amount must be greater than 0");
+        });
+    });
+    
+    describe("Gas Optimization", function () {
+        it("Should measure gas for deposits", async function () {
+            const { vault, token, user1 } = await loadFixture(deployFixture);
+            const amount = ethers.parseEther("100");
+            
+            await token.connect(user1).approve(await vault.getAddress(), amount);
+            const tx = await vault.connect(user1).deposit(await token.getAddress(), amount);
+            const receipt = await tx.wait();
+            
+            console.log(`Gas used for deposit: ${receipt.gasUsed}`);
+            expect(receipt.gasUsed).to.be.lessThan(100000);
+        });
+    });
+});
+```
+
+### Step 3: Fuzz Testing with Foundry
+
+Create `test/TokenVault.t.sol`:
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.19;
+
+import "forge-std/Test.sol";
+import "../contracts/TokenVault.sol";
+import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+
+contract MockToken is ERC20 {
+    constructor() ERC20("Mock", "MOCK") {
+        _mint(msg.sender, 1000000 * 10**18);
+    }
+}
+
+contract TokenVaultTest is Test {
+    TokenVault vault;
+    MockToken token;
+    address user1 = address(0x1);
+    address user2 = address(0x2);
+    
+    function setUp() public {
+        vault = new TokenVault();
+        token = new MockToken();
+        
+        token.transfer(user1, 10000 * 10**18);
+        token.transfer(user2, 10000 * 10**18);
+    }
+    
+    // Fuzz test: deposit any amount
+    function testFuzz_Deposit(uint256 amount) public {
+        vm.assume(amount > 0 && amount <= 10000 * 10**18);
+        
+        vm.startPrank(user1);
+        token.approve(address(vault), amount);
+        vault.deposit(address(token), amount);
+        vm.stopPrank();
+        
+        assertEq(vault.getBalance(user1, address(token)), amount);
+    }
+    
+    // Fuzz test: deposit and withdraw
+    function testFuzz_DepositWithdraw(uint256 depositAmount, uint256 withdrawAmount) public {
+        vm.assume(depositAmount > 0 && depositAmount <= 10000 * 10**18);
+        vm.assume(withdrawAmount > 0 && withdrawAmount <= depositAmount);
+        
+        vm.startPrank(user1);
+        token.approve(address(vault), depositAmount);
+        vault.deposit(address(token), depositAmount);
+        vault.withdraw(address(token), withdrawAmount);
+        vm.stopPrank();
+        
+        assertEq(vault.getBalance(user1, address(token)), depositAmount - withdrawAmount);
+    }
+    
+    // Invariant: total balance should equal sum of user balances
+    function invariant_TotalBalance() public {
+        uint256 vaultBalance = token.balanceOf(address(vault));
+        uint256 user1Balance = vault.getBalance(user1, address(token));
+        uint256 user2Balance = vault.getBalance(user2, address(token));
+        
+        assertEq(vaultBalance, user1Balance + user2Balance);
+    }
+}
+```
+
+### Step 4: Testing Framework CLI
+
+Create `scripts/test-framework.js`:
+
+```javascript
+const { execSync } = require('child_process');
+const fs = require('fs');
+const chalk = require('chalk');
+
+class TestFramework {
+    constructor() {
+        this.results = {
+            unitTests: null,
+            fuzzTests: null,
+            coverage: null,
+            gasReport: null
+        };
+    }
+    
+    async runAll() {
+        console.log(chalk.blue.bold('\n🧪 Running Comprehensive Test Suite\n'));
+        
+        await this.runUnitTests();
+        await this.runFuzzTests();
+        await this.generateCoverage();
+        await this.generateGasReport();
+        await this.runSecurityAudit();
+        
+        this.printSummary();
+    }
+    
+    async runUnitTests() {
+        console.log(chalk.yellow('📝 Running Unit Tests...'));
+        try {
+            const output = execSync('npx hardhat test', { encoding: 'utf8' });
+            console.log(output);
+            this.results.unitTests = 'PASSED';
+        } catch (error) {
+            console.error(chalk.red('Unit tests failed'));
+            this.results.unitTests = 'FAILED';
+        }
+    }
+    
+    async runFuzzTests() {
+        console.log(chalk.yellow('\n🎲 Running Fuzz Tests...'));
+        try {
+            const output = execSync('forge test', { encoding: 'utf8' });
+            console.log(output);
+            this.results.fuzzTests = 'PASSED';
+        } catch (error) {
+            console.error(chalk.red('Fuzz tests failed'));
+            this.results.fuzzTests = 'FAILED';
+        }
+    }
+    
+    async generateCoverage() {
+        console.log(chalk.yellow('\n📊 Generating Coverage Report...'));
+        try {
+            execSync('npx hardhat coverage', { encoding: 'utf8' });
+            const coverage = this.parseCoverage();
+            this.results.coverage = coverage;
+            console.log(chalk.green(`Coverage: ${coverage}%`));
+        } catch (error) {
+            console.error(chalk.red('Coverage generation failed'));
+        }
+    }
+    
+    async generateGasReport() {
+        console.log(chalk.yellow('\n⛽ Generating Gas Report...'));
+        try {
+            const output = execSync('REPORT_GAS=true npx hardhat test', { encoding: 'utf8' });
+            this.results.gasReport = this.parseGasReport(output);
+            console.log(chalk.green('Gas report generated'));
+        } catch (error) {
+            console.error(chalk.red('Gas report generation failed'));
+        }
+    }
+    
+    async runSecurityAudit() {
+        console.log(chalk.yellow('\n🔒 Running Security Audit...'));
+        try {
+            execSync('slither . --filter-paths "node_modules|test"', { encoding: 'utf8' });
+            console.log(chalk.green('Security audit passed'));
+        } catch (error) {
+            console.warn(chalk.yellow('Security audit found issues'));
+        }
+    }
+    
+    parseCoverage() {
+        try {
+            const coverageFile = fs.readFileSync('coverage/coverage-summary.json', 'utf8');
+            const data = JSON.parse(coverageFile);
+            return data.total.lines.pct;
+        } catch {
+            return 'N/A';
+        }
+    }
+    
+    parseGasReport(output) {
+        const gasLines = output.match(/gas used: \d+/gi) || [];
+        return gasLines.length > 0 ? gasLines : 'N/A';
+    }
+    
+    printSummary() {
+        console.log(chalk.blue.bold('\n📋 Test Summary\n'));
+        console.log(`Unit Tests:     ${this.formatResult(this.results.unitTests)}`);
+        console.log(`Fuzz Tests:     ${this.formatResult(this.results.fuzzTests)}`);
+        console.log(`Coverage:       ${this.results.coverage}%`);
+        console.log(`Gas Report:     Generated`);
+        
+        const allPassed = this.results.unitTests === 'PASSED' && 
+                         this.results.fuzzTests === 'PASSED';
+        
+        if (allPassed) {
+            console.log(chalk.green.bold('\n✅ All tests passed!\n'));
+        } else {
+            console.log(chalk.red.bold('\n❌ Some tests failed\n'));
+            process.exit(1);
+        }
+    }
+    
+    formatResult(result) {
+        if (result === 'PASSED') return chalk.green('✓ PASSED');
+        if (result === 'FAILED') return chalk.red('✗ FAILED');
+        return chalk.gray('- N/A');
+    }
+}
+
+// Run if called directly
+if (require.main === module) {
+    const framework = new TestFramework();
+    framework.runAll().catch(console.error);
+}
+
+module.exports = TestFramework;
+```
+
+### Step 5: CI/CD Integration
+
+Create `.github/workflows/test.yml`:
+
+```yaml
+name: Smart Contract Tests
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          submodules: recursive
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Run unit tests
+        run: npx hardhat test
+      
+      - name: Run fuzz tests
+        run: forge test -vvv
+      
+      - name: Generate coverage
+        run: npx hardhat coverage
+      
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v3
+        with:
+          files: ./coverage/lcov.info
+      
+      - name: Run gas report
+        run: REPORT_GAS=true npx hardhat test
+      
+      - name: Run Slither
+        uses: crytic/slither-action@v0.3.0
+        with:
+          target: 'contracts/'
+```
+
+## Test Coverage Report
+
+```mermaid
+pie title Test Coverage
+    "Statements" : 95
+    "Branches" : 90
+    "Functions" : 100
+    "Lines" : 95
+```
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Comprehensive Testing" icon="list-check">
+    Unit, integration, and fuzz tests
+  </Card>
+  
+  <Card title="Coverage Analysis" icon="chart-line">
+    Detailed code coverage reports
+  </Card>
+  
+  <Card title="Gas Optimization" icon="gas-pump">
+    Track and optimize gas usage
+  </Card>
+  
+  <Card title="Security Auditing" icon="shield">
+    Automated vulnerability scanning
+  </Card>
+</CardGroup>
+
+## Usage
+
+```bash
+# Run all tests
+node scripts/test-framework.js
+
+# Run specific test suites
+npx hardhat test
+forge test
+
+# Generate coverage
+npx hardhat coverage
+
+# Gas report
+REPORT_GAS=true npx hardhat test
+```
+
+## Resume Highlights
+
+- Built comprehensive testing framework for smart contracts with 95%+ coverage
+- Implemented fuzz testing to discover edge cases and vulnerabilities
+- Integrated automated security auditing into CI/CD pipeline
+- Optimized gas usage through systematic testing and analysis
+- Created reusable testing patterns for DeFi protocols
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Foundry tests fail">
+    Ensure Foundry is installed and updated:
+    ```bash
+    foundryup
+    forge --version
+    ```
+  </Accordion>
+  
+  <Accordion title="Coverage not generating">
+    Clean and rebuild:
+    ```bash
+    npx hardhat clean
+    rm -rf coverage
+    npx hardhat coverage
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Property Testing" icon="gavel">
+    Add formal verification
+  </Card>
+  
+  <Card title="Mutation Testing" icon="dna">
+    Test the tests themselves
+  </Card>
+  
+  <Card title="Performance Benchmarks" icon="stopwatch">
+    Track performance over time
+  </Card>
+  
+  <Card title="Visual Reports" icon="chart-bar">
+    Generate HTML test reports
+  </Card>
+</CardGroup>

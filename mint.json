@@ -1,0 +1,83 @@
+{
+  "name": "DevOps Blockchain Projects",
+  "logo": {
+    "dark": "/logo/dark.svg",
+    "light": "/logo/light.svg"
+  },
+  "favicon": "/favicon.svg",
+  "colors": {
+    "primary": "#0D9373",
+    "light": "#07C983",
+    "dark": "#0D9373",
+    "anchors": {
+      "from": "#0D9373",
+      "to": "#07C983"
+    }
+  },
+  "topbarLinks": [
+    {
+      "name": "Support",
+      "url": "mailto:support@example.com"
+    }
+  ],
+  "topbarCtaButton": {
+    "name": "GitHub",
+    "url": "https://github.com/yourusername"
+  },
+  "navigation": [
+    {
+      "group": "Getting Started",
+      "pages": [
+        "introduction",
+        "prerequisites"
+      ]
+    },
+    {
+      "group": "Core Concepts",
+      "pages": [
+        "concepts/blockchain-basics",
+        "concepts/devops-fundamentals",
+        "concepts/blockchain-devops-integration"
+      ]
+    },
+    {
+      "group": "CI/CD & Automation",
+      "pages": [
+        "projects/blockchain-ci-cd-pipeline",
+        "projects/smart-contract-deployment-automation"
+      ]
+    },
+    {
+      "group": "Monitoring & Observability",
+      "pages": [
+        "projects/blockchain-monitoring-observability",
+        "projects/decentralized-log-aggregation"
+      ]
+    },
+    {
+      "group": "Security & Access Control",
+      "pages": [
+        "projects/blockchain-based-secrets-management",
+        "projects/nft-based-access-control"
+      ]
+    },
+    {
+      "group": "Infrastructure & Storage",
+      "pages": [
+        "projects/decentralized-container-registry",
+        "projects/blockchain-infrastructure-as-code",
+        "projects/blockchain-disaster-recovery"
+      ]
+    },
+    {
+      "group": "Testing & Quality",
+      "pages": [
+        "projects/smart-contract-testing-framework"
+      ]
+    }
+  ],
+  "footerSocials": {
+    "github": "https://github.com/yourusername",
+    "linkedin": "https://www.linkedin.com/in/yourprofile"
+  }
+}

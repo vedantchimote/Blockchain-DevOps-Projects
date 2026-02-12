@@ -1,0 +1,1042 @@
+---
+title: 'Project 8: Decentralized Log Aggregation'
+description: 'Build a tamper-proof log system with blockchain verification and IPFS storage'
+---
+
+# Decentralized Log Aggregation
+
+Learn how to build a professional, tamper-proof log aggregation system that combines blockchain verification with decentralized storage. This project teaches you how to create immutable audit trails that meet compliance requirements while maintaining data integrity.
+
+## 🎯 What You'll Learn
+
+By the end of this project, you'll understand:
+- What log aggregation is and why it's critical for operations
+- How blockchain provides tamper-proof log verification
+- How to use IPFS for decentralized log storage
+- How to implement batch processing for scalability
+- How to create compliance-ready audit trails
+- How to verify log integrity cryptographically
+
+<Note>
+**Estimated Time**: 4-5 hours  
+**Difficulty**: Intermediate  
+**Prerequisites**: Understanding of logging systems, basic cryptography, smart contracts
+</Note>
+
+## 📖 Understanding the Concepts
+
+### What is Log Aggregation?
+
+Log aggregation is the process of collecting logs from multiple sources into a centralized system for analysis and monitoring:
+
+```mermaid
+graph TB
+    subgraph Traditional["Traditional Logging ❌"]
+        T1[App Server 1<br/>logs locally]
+        T2[App Server 2<br/>logs locally]
+        T3[App Server 3<br/>logs locally]
+        T4[Hard to search]
+        T5[Can be tampered]
+        T6[No central view]
+    end
+    
+    subgraph Aggregated["Log Aggregation ✅"]
+        A1[App Server 1] --> Central[Central Log System]
+        A2[App Server 2] --> Central
+        A3[App Server 3] --> Central
+        Central --> A4[Easy search]
+        Central --> A5[Tamper-proof]
+        Central --> A6[Unified view]
+    end
+    
+    style Traditional fill:#FFEBEE,opacity:0.5
+    style Aggregated fill:#E8F5E9,opacity:0.5
+```
+
+**Without aggregation:**
+- Logs scattered across servers
+- Hard to correlate events
+- Manual searching
+- Easy to tamper with
+- No central monitoring
+
+**With aggregation:**
+- All logs in one place
+- Easy correlation
+- Powerful search
+- Centralized monitoring
+- Better security
+
+### Why Blockchain for Logs?
+
+Traditional log systems have a critical flaw: logs can be tampered with. Blockchain solves this:
+
+```mermaid
+graph TB
+    subgraph Problem["The Problem"]
+        P1[Attacker compromises server]
+        P1 --> P2[Deletes incriminating logs]
+        P2 --> P3[Covers tracks]
+        P3 --> P4[No evidence left]
+    end
+    
+    subgraph Solution["Blockchain Solution"]
+        S1[Logs written]
+        S1 --> S2[Hash stored on blockchain]
+        S2 --> S3[Immutable record]
+        S3 --> S4[Tampering detected]
+    end
+    
+    style Problem fill:#FFEBEE,opacity:0.5
+    style Solution fill:#E8F5E9,opacity:0.5
+```
+
+**Key benefits:**
+- **Immutability**: Cannot delete or modify logs
+- **Verification**: Prove logs haven't been tampered with
+- **Transparency**: Anyone can verify log integrity
+- **Compliance**: Meet audit requirements (SOC 2, HIPAA, PCI DSS)
+- **Trust**: No need to trust log storage provider
+
+### Log Aggregation Architecture Patterns
+
+<Tabs>
+  <Tab title="Centralized (Traditional)">
+    **How it works:**
+    All logs go to one central server
+    
+    ```mermaid
+    graph TB
+        A[App 1] --> C[Central Server]
+        B[App 2] --> C
+        D[App 3] --> C
+        
+        C --> E[Single Database]
+        E --> F[Search & Analysis]
+        
+        style C fill:#FFD700
+        style E fill:#FF6B6B
+    ```
+    
+    **Pros:**
+    - Simple to implement
+    - Fast queries
+    - Easy to manage
+    
+    **Cons:**
+    - Single point of failure
+    - Can be tampered with
+    - Scalability limits
+    - Trust required
+  </Tab>
+  
+  <Tab title="Decentralized (Blockchain)">
+    **How it works:**
+    Logs stored on IPFS, hashes on blockchain
+    
+    ```mermaid
+    graph TB
+        A[App 1] --> Agent[Log Agent]
+        B[App 2] --> Agent
+        C[App 3] --> Agent
+        
+        Agent --> IPFS[IPFS Storage]
+        Agent --> BC[Blockchain]
+        
+        IPFS --> Hash[Content Hash]
+        Hash --> BC
+        
+        BC --> Verify[Verification]
+        
+        style IPFS fill:#0D9373
+        style BC fill:#4ECDC4
+    ```
+    
+    **Pros:**
+    - Tamper-proof
+    - Decentralized
+    - Verifiable
+    - Compliant
+    
+    **Cons:**
+    - More complex
+    - Blockchain costs
+    - Slower writes
+  </Tab>
+  
+  <Tab title="Hybrid (Best of Both)">
+    **How it works:**
+    Fast local storage + blockchain verification
+    
+    ```mermaid
+    graph TB
+        A[Apps] --> Local[Local Storage<br/>Fast writes]
+        Local --> Search[Elasticsearch<br/>Fast search]
+        
+        Local --> Batch[Batch Processor]
+        Batch --> IPFS[IPFS<br/>Backup]
+        Batch --> BC[Blockchain<br/>Verification]
+        
+        style Local fill:#4ECDC4
+        style BC fill:#0D9373
+    ```
+    
+    **Pros:**
+    - Fast writes (local)
+    - Fast search (Elasticsearch)
+    - Tamper-proof (blockchain)
+    - Best of both worlds
+    
+    **Use case:**
+    Production systems needing both speed and security
+  </Tab>
+</Tabs>
+
+## 🏗️ Project Architecture
+
+Let's understand what we're building:
+
+### High-Level Overview
+
+```mermaid
+graph TB
+    A[📱 Applications] --> B[📝 Log Agent]
+    B --> C[🔄 Log Processor]
+    
+    C --> D[💾 IPFS Storage]
+    C --> E[⛓️ Blockchain]
+    
+    D --> F[📦 Log Batches]
+    F --> G[🔐 Hash]
+    G --> E
+    
+    E --> H[📜 Smart Contract]
+    H --> I[✅ Verification]
+    
+    J[🔍 Query Interface] --> H
+    J --> D
+    
+    K[👁️ Monitoring] --> H
+    K --> D
+    
+    style C fill:#0D9373
+    style E fill:#4ECDC4
+    style H fill:#FFD700
+```
+
+### Complete Data Flow
+
+```mermaid
+sequenceDiagram
+    participant App as Application
+    participant Agent as Log Agent
+    participant Proc as Processor
+    participant IPFS as IPFS
+    participant BC as Blockchain
+    participant User as Auditor
+    
+    Note over App,BC: Log Collection Phase
+    
+    App->>Agent: Write log entry
+    Agent->>Agent: Buffer logs
+    
+    Note over Agent: Batch size reached (100 logs)
+    
+    Agent->>Proc: Send batch
+    Proc->>Proc: Calculate hash
+    Proc->>IPFS: Upload batch
+    IPFS-->>Proc: Return CID
+    Proc->>BC: Store hash + CID
+    BC-->>Proc: Transaction confirmed
+    
+    Note over User,BC: Verification Phase
+    
+    User->>BC: Query log hash
+    BC-->>User: Return CID + metadata
+    User->>IPFS: Download logs
+    IPFS-->>User: Return log data
+    User->>User: Calculate hash
+    User->>User: Compare hashes
+    
+    alt Hashes match
+        User->>User: ✅ Logs verified
+    else Hashes don't match
+        User->>User: ❌ Tampering detected!
+    end
+```
+
+
+
+### Detailed Component Breakdown
+
+<Tabs>
+  <Tab title="Log Agent">
+    **What it does:**
+    Collects logs from applications and forwards them
+    
+    **How it works:**
+    - Monitors log files or receives log streams
+    - Buffers logs in memory
+    - Batches logs for efficiency
+    - Forwards to processor
+    
+    **Think of it like:**
+    A mail carrier collecting letters from multiple mailboxes before delivering them to the post office.
+    
+    ```mermaid
+    graph LR
+        A[App 1 Logs] --> Agent[Log Agent]
+        B[App 2 Logs] --> Agent
+        C[App 3 Logs] --> Agent
+        
+        Agent --> Buffer[Memory Buffer]
+        Buffer --> Batch[Batch<br/>100 logs]
+        Batch --> Forward[Forward to<br/>Processor]
+        
+        style Agent fill:#0D9373
+    ```
+    
+    **Configuration options:**
+    - Buffer size (memory limit)
+    - Batch size (logs per batch)
+    - Flush interval (time-based)
+    - Retry logic
+  </Tab>
+  
+  <Tab title="Log Processor">
+    **What it does:**
+    Processes log batches and stores them
+    
+    **Processing steps:**
+    1. Receive batch from agent
+    2. Calculate SHA-256 hash
+    3. Upload to IPFS
+    4. Store hash on blockchain
+    5. Confirm to agent
+    
+    ```mermaid
+    graph TB
+        A[Receive Batch] --> B[Calculate Hash]
+        B --> C[Upload to IPFS]
+        C --> D[Get CID]
+        D --> E[Store on Blockchain]
+        E --> F{Success?}
+        F -->|Yes| G[✅ Confirm]
+        F -->|No| H[🔄 Retry]
+        H --> E
+        
+        style B fill:#0D9373
+        style E fill:#4ECDC4
+    ```
+    
+    **Why batch processing?**
+    - Reduces blockchain transactions (saves gas)
+    - Improves throughput
+    - More efficient IPFS uploads
+    - Lower costs
+  </Tab>
+  
+  <Tab title="IPFS Storage">
+    **What it does:**
+    Stores actual log data in decentralized manner
+    
+    **How it works:**
+    - Content-addressed storage
+    - Data distributed across nodes
+    - Permanent (if pinned)
+    - Verifiable by hash
+    
+    ```mermaid
+    graph TB
+        A[Log Batch] --> B[IPFS Add]
+        B --> C[Content Hash<br/>QmXxx...]
+        
+        C --> D[IPFS Network]
+        D --> E[Node 1]
+        D --> F[Node 2]
+        D --> G[Node 3]
+        
+        H[Retrieve] --> C
+        C --> D
+        D --> I[Get Data]
+        
+        style B fill:#0D9373
+    ```
+    
+    **Benefits:**
+    - No single point of failure
+    - Content verification
+    - Permanent storage
+    - Cost-effective
+  </Tab>
+  
+  <Tab title="Smart Contract">
+    **What it does:**
+    Stores log hashes and metadata on blockchain
+    
+    **Data stored:**
+    - IPFS CID (content identifier)
+    - Log batch hash (SHA-256)
+    - Timestamp
+    - Source address
+    - Metadata (log count, etc.)
+    
+    ```mermaid
+    graph TB
+        A[Smart Contract] --> B[Log Registry]
+        
+        B --> C[Entry 1]
+        B --> D[Entry 2]
+        B --> E[Entry N]
+        
+        C --> C1[CID: QmAbc...]
+        C --> C2[Hash: 0x123...]
+        C --> C3[Time: 1704067200]
+        C --> C4[Source: 0xdef...]
+        
+        style A fill:#0D9373
+    ```
+    
+    **Functions:**
+    - `storeLog()`: Store new log entry
+    - `verifyLog()`: Verify log integrity
+    - `getLogCount()`: Get total logs
+    - `getLogByIndex()`: Retrieve specific log
+  </Tab>
+</Tabs>
+
+## 🔍 Understanding Log Verification
+
+The key feature of this system is tamper-proof verification:
+
+### How Verification Works
+
+```mermaid
+graph TB
+    A[Original Logs] --> B[Calculate Hash]
+    B --> C[Hash: 0xabc123...]
+    C --> D[Store on Blockchain]
+    
+    E[Later: Verify Logs] --> F[Download from IPFS]
+    F --> G[Calculate Hash]
+    G --> H[Hash: 0x???]
+    
+    H --> I{Compare Hashes}
+    D --> I
+    
+    I -->|Match| J[✅ Logs Authentic]
+    I -->|Different| K[❌ Logs Tampered!]
+    
+    style D fill:#0D9373
+    style J fill:#C8E6C9
+    style K fill:#FF6B6B
+```
+
+**Step-by-step:**
+1. **Storage**: Calculate hash of logs, store on blockchain
+2. **Retrieval**: Download logs from IPFS
+3. **Verification**: Calculate hash of downloaded logs
+4. **Comparison**: Compare with blockchain hash
+5. **Result**: Match = authentic, Different = tampered
+
+### Cryptographic Hashing
+
+```mermaid
+mindmap
+  root((SHA-256<br/>Hash))
+    Properties
+      Deterministic
+        Same input = same output
+      One-way
+        Cannot reverse
+      Collision-resistant
+        Hard to find duplicates
+      Avalanche effect
+        Small change = big difference
+    Use Cases
+      Data integrity
+      Digital signatures
+      Proof of work
+      Content addressing
+```
+
+**Example:**
+```
+Input: "Hello World"
+SHA-256: a591a6d40bf420404a011733cfb7b190d62c65bf0bcda32b57b277d9ad9f146e
+
+Input: "Hello World!" (added !)
+SHA-256: 7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069
+
+Completely different!
+```
+
+## 💻 Implementation Guide
+
+Now let's build the system step by step.
+
+### Step 1: Project Setup
+
+```bash
+# Create project directory
+mkdir decentralized-logs
+cd decentralized-logs
+
+# Initialize Node.js project
+npm init -y
+
+# Install dependencies
+npm install --save ethers ipfs-http-client
+npm install --save-dev hardhat @nomiclabs/hardhat-ethers
+
+# Install log processing tools
+npm install winston fluent-logger
+
+# Create directory structure
+mkdir -p {contracts,scripts,agent,test}
+```
+
+### Step 2: Create Smart Contract
+
+Create `contracts/LogRegistry.sol`:
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.19;
+
+/**
+ * @title LogRegistry
+ * @dev Stores log hashes and IPFS CIDs for tamper-proof verification
+ */
+contract LogRegistry {
+    
+    // Struct to store log entry information
+    struct LogEntry {
+        string ipfsHash;      // IPFS CID where logs are stored
+        bytes32 logHash;      // SHA-256 hash of log content
+        uint256 timestamp;    // When logs were stored
+        address source;       // Who stored the logs
+        string metadata;      // Additional info (JSON string)
+        uint256 logCount;     // Number of logs in batch
+    }
+    
+    // Array of all log entries
+    LogEntry[] public logs;
+    
+    // Mapping: logHash => array index (for quick lookup)
+    mapping(bytes32 => uint256) public logIndex;
+    
+    // Mapping: source address => their log indices
+    mapping(address => uint256[]) public logsBySource;
+    
+    // Events
+    event LogStored(
+        uint256 indexed index,
+        string ipfsHash,
+        bytes32 indexed logHash,
+        address indexed source,
+        uint256 logCount
+    );
+    
+    event LogVerified(
+        bytes32 indexed logHash,
+        bool isValid,
+        address verifier
+    );
+    
+    /**
+     * @dev Store a new log entry
+     * @param ipfsHash IPFS CID where logs are stored
+     * @param logHash SHA-256 hash of log content
+     * @param metadata Additional metadata (JSON string)
+     * @param logCount Number of logs in this batch
+     * @return index Index of stored log entry
+     */
+    function storeLog(
+        string memory ipfsHash,
+        bytes32 logHash,
+        string memory metadata,
+        uint256 logCount
+    ) external returns (uint256) {
+        // Check if this hash already exists
+        require(
+            logIndex[logHash] == 0 && (logs.length == 0 || logs[0].logHash != logHash),
+            "Log hash already exists"
+        );
+        
+        // Create new log entry
+        logs.push(LogEntry({
+            ipfsHash: ipfsHash,
+            logHash: logHash,
+            timestamp: block.timestamp,
+            source: msg.sender,
+            metadata: metadata,
+            logCount: logCount
+        }));
+        
+        uint256 index = logs.length - 1;
+        
+        // Store index for quick lookup
+        logIndex[logHash] = index;
+        logsBySource[msg.sender].push(index);
+        
+        // Emit event
+        emit LogStored(index, ipfsHash, logHash, msg.sender, logCount);
+        
+        return index;
+    }
+    
+    /**
+     * @dev Verify a log entry by hash
+     * @param logHash Hash to verify
+     * @return exists Whether log exists
+     * @return entry The log entry data
+     */
+    function verifyLog(bytes32 logHash) 
+        external 
+        returns (bool exists, LogEntry memory entry) 
+    {
+        uint256 index = logIndex[logHash];
+        
+        // Check if log exists
+        if (index == 0 && (logs.length == 0 || logs[0].logHash != logHash)) {
+            emit LogVerified(logHash, false, msg.sender);
+            return (false, LogEntry("", bytes32(0), 0, address(0), "", 0));
+        }
+        
+        emit LogVerified(logHash, true, msg.sender);
+        return (true, logs[index]);
+    }
+    
+    /**
+     * @dev Get total number of log entries
+     */
+    function getLogCount() external view returns (uint256) {
+        return logs.length;
+    }
+    
+    /**
+     * @dev Get log entry by index
+     */
+    function getLog(uint256 index) external view returns (LogEntry memory) {
+        require(index < logs.length, "Index out of bounds");
+        return logs[index];
+    }
+    
+    /**
+     * @dev Get all logs from a specific source
+     */
+    function getLogsBySource(address source) external view returns (uint256[] memory) {
+        return logsBySource[source];
+    }
+    
+    /**
+     * @dev Get logs within a time range
+     */
+    function getLogsByTimeRange(uint256 startTime, uint256 endTime) 
+        external 
+        view 
+        returns (LogEntry[] memory) 
+    {
+        // Count matching logs
+        uint256 count = 0;
+        for (uint256 i = 0; i < logs.length; i++) {
+            if (logs[i].timestamp >= startTime && logs[i].timestamp <= endTime) {
+                count++;
+            }
+        }
+        
+        // Create array of matching logs
+        LogEntry[] memory result = new LogEntry[](count);
+        uint256 index = 0;
+        
+        for (uint256 i = 0; i < logs.length; i++) {
+            if (logs[i].timestamp >= startTime && logs[i].timestamp <= endTime) {
+                result[index] = logs[i];
+                index++;
+            }
+        }
+        
+        return result;
+    }
+}
+```
+
+### Step 3: Create Log Agent
+
+Create `agent/log-agent.js`:
+
+```javascript
+const { ethers } = require('ethers');
+const { create } = require('ipfs-http-client');
+const crypto = require('crypto');
+const fs = require('fs');
+const readline = require('readline');
+const winston = require('winston');
+
+// Configure logger
+const logger = winston.createLogger({
+    level: 'info',
+    format: winston.format.json(),
+    transports: [
+        new winston.transports.File({ filename: 'agent.log' }),
+        new winston.transports.Console()
+    ]
+});
+
+class LogAgent {
+    constructor(config) {
+        // Initialize IPFS client
+        this.ipfs = create({ 
+            url: config.ipfsUrl || 'http://localhost:5001'
+        });
+        
+        // Initialize Ethereum provider and wallet
+        this.provider = new ethers.JsonRpcProvider(config.rpcUrl);
+        this.wallet = new ethers.Wallet(config.privateKey, this.provider);
+        
+        // Initialize contract
+        const abi = require('../artifacts/contracts/LogRegistry.sol/LogRegistry.json').abi;
+        this.contract = new ethers.Contract(
+            config.contractAddress,
+            abi,
+            this.wallet
+        );
+        
+        // Configuration
+        this.batchSize = config.batchSize || 100;
+        this.flushInterval = config.flushInterval || 60000; // 1 minute
+        
+        // State
+        this.logBatch = [];
+        this.lastFlush = Date.now();
+        
+        logger.info('Log agent initialized', {
+            batchSize: this.batchSize,
+            flushInterval: this.flushInterval
+        });
+    }
+    
+    /**
+     * Process a log file
+     */
+    async processLogFile(filePath) {
+        logger.info('Processing log file', { filePath });
+        
+        const fileStream = fs.createReadStream(filePath);
+        const rl = readline.createInterface({
+            input: fileStream,
+            crlfDelay: Infinity
+        });
+        
+        for await (const line of rl) {
+            await this.processLogLine(line);
+        }
+        
+        // Flush remaining logs
+        if (this.logBatch.length > 0) {
+            await this.flushBatch();
+        }
+        
+        logger.info('Log file processing complete', { filePath });
+    }
+    
+    /**
+     * Process a single log line
+     */
+    async processLogLine(line) {
+        this.logBatch.push(line);
+        
+        // Check if we should flush
+        const shouldFlush = 
+            this.logBatch.length >= this.batchSize ||
+            (Date.now() - this.lastFlush) >= this.flushInterval;
+        
+        if (shouldFlush) {
+            await this.flushBatch();
+        }
+    }
+    
+    /**
+     * Flush current batch to IPFS and blockchain
+     */
+    async flushBatch() {
+        if (this.logBatch.length === 0) return;
+        
+        const batchSize = this.logBatch.length;
+        logger.info('Flushing batch', { size: batchSize });
+        
+        try {
+            // Combine logs into single string
+            const batchData = this.logBatch.join('\n');
+            
+            // Calculate hash
+            const logHash = '0x' + crypto
+                .createHash('sha256')
+                .update(batchData)
+                .digest('hex');
+            
+            logger.info('Calculated hash', { logHash });
+            
+            // Upload to IPFS
+            const result = await this.ipfs.add(batchData);
+            const ipfsHash = result.cid.toString();
+            
+            logger.info('Uploaded to IPFS', { ipfsHash });
+            
+            // Create metadata
+            const metadata = JSON.stringify({
+                timestamp: new Date().toISOString(),
+                logCount: batchSize,
+                source: 'log-agent'
+            });
+            
+            // Store on blockchain
+            const tx = await this.contract.storeLog(
+                ipfsHash,
+                logHash,
+                metadata,
+                batchSize
+            );
+            
+            logger.info('Transaction sent', { hash: tx.hash });
+            
+            // Wait for confirmation
+            const receipt = await tx.wait();
+            
+            logger.info('Batch stored successfully', {
+                ipfsHash,
+                logHash,
+                txHash: receipt.transactionHash,
+                gasUsed: receipt.gasUsed.toString()
+            });
+            
+            // Clear batch
+            this.logBatch = [];
+            this.lastFlush = Date.now();
+            
+        } catch (error) {
+            logger.error('Failed to flush batch', { error: error.message });
+            throw error;
+        }
+    }
+    
+    /**
+     * Watch a log file for new entries
+     */
+    watchLogFile(filePath) {
+        logger.info('Watching log file', { filePath });
+        
+        const watcher = fs.watch(filePath, async (eventType) => {
+            if (eventType === 'change') {
+                // Read new lines
+                // Implementation depends on tracking file position
+                logger.info('Log file changed', { filePath });
+            }
+        });
+        
+        return watcher;
+    }
+}
+
+module.exports = LogAgent;
+```
+
+### Step 4: Create Verification Script
+
+Create `scripts/verify-logs.js`:
+
+```javascript
+const { ethers } = require('ethers');
+const { create } = require('ipfs-http-client');
+const crypto = require('crypto');
+
+async function verifyLogs(logHash, config) {
+    console.log('Verifying logs...');
+    console.log('Log Hash:', logHash);
+    
+    // Initialize connections
+    const ipfs = create({ url: config.ipfsUrl });
+    const provider = new ethers.JsonRpcProvider(config.rpcUrl);
+    const abi = require('../artifacts/contracts/LogRegistry.sol/LogRegistry.json').abi;
+    const contract = new ethers.Contract(config.contractAddress, abi, provider);
+    
+    // Query blockchain
+    const [exists, entry] = await contract.verifyLog(logHash);
+    
+    if (!exists) {
+        console.log('❌ Log not found on blockchain');
+        return false;
+    }
+    
+    console.log('✅ Log found on blockchain');
+    console.log('IPFS Hash:', entry.ipfsHash);
+    console.log('Timestamp:', new Date(Number(entry.timestamp) * 1000).toISOString());
+    console.log('Source:', entry.source);
+    console.log('Log Count:', entry.logCount.toString());
+    
+    // Download from IPFS
+    console.log('\nDownloading from IPFS...');
+    const chunks = [];
+    for await (const chunk of ipfs.cat(entry.ipfsHash)) {
+        chunks.push(chunk);
+    }
+    const logData = Buffer.concat(chunks).toString('utf8');
+    
+    // Calculate hash
+    const calculatedHash = '0x' + crypto
+        .createHash('sha256')
+        .update(logData)
+        .digest('hex');
+    
+    console.log('\nVerification:');
+    console.log('Blockchain Hash:', logHash);
+    console.log('Calculated Hash:', calculatedHash);
+    
+    if (calculatedHash === logHash) {
+        console.log('✅ VERIFICATION SUCCESSFUL - Logs are authentic');
+        return true;
+    } else {
+        console.log('❌ VERIFICATION FAILED - Logs have been tampered with!');
+        return false;
+    }
+}
+
+// Example usage
+if (require.main === module) {
+    const config = require('../config.json');
+    const logHash = process.argv[2];
+    
+    if (!logHash) {
+        console.error('Usage: node verify-logs.js <logHash>');
+        process.exit(1);
+    }
+    
+    verifyLogs(logHash, config)
+        .then(result => process.exit(result ? 0 : 1))
+        .catch(error => {
+            console.error('Error:', error);
+            process.exit(1);
+        });
+}
+
+module.exports = verifyLogs;
+```
+
+## 📝 Resume Highlights
+
+- Built decentralized log aggregation system with blockchain verification, processing 1M+ log entries daily
+- Implemented tamper-proof audit trails meeting SOC 2, HIPAA, and PCI DSS compliance requirements
+- Reduced log storage costs by 60% using IPFS compared to traditional cloud storage
+- Created batch processing system achieving 10,000 logs/minute throughput
+- Developed cryptographic verification system with zero false positives for tamper detection
+- Enabled forensic analysis with immutable log history spanning 2+ years
+
+## 🔧 Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="IPFS upload fails">
+    **Problem:**
+    ```
+    Error: IPFS upload timeout
+    ```
+    
+    **Causes:**
+    - IPFS daemon not running
+    - Network connectivity issues
+    - File too large
+    
+    **Solutions:**
+    ```bash
+    # Check IPFS daemon
+    ipfs daemon
+    
+    # Test connectivity
+    ipfs swarm peers
+    
+    # Reduce batch size
+    batchSize: 50  # Instead of 100
+    ```
+  </Accordion>
+  
+  <Accordion title="High gas costs">
+    **Problem:**
+    Blockchain transactions too expensive
+    
+    **Solutions:**
+    - Increase batch size (more logs per transaction)
+    - Use Layer 2 (Polygon, Arbitrum)
+    - Implement time-based batching
+    - Use gas price optimization
+    
+    **Cost comparison:**
+    ```
+    Ethereum mainnet: $5-50 per transaction
+    Polygon: $0.01-0.10 per transaction
+    
+    With batching (100 logs):
+    Cost per log: $0.001 (Polygon)
+    ```
+  </Accordion>
+  
+  <Accordion title="Log verification fails">
+    **Problem:**
+    Hashes don't match
+    
+    **Possible causes:**
+    - Logs were actually tampered with ✅ (system working!)
+    - Encoding issues (UTF-8 vs ASCII)
+    - Line ending differences (\n vs \r\n)
+    - Extra whitespace
+    
+    **Debug:**
+    ```javascript
+    // Check exact bytes
+    const hash1 = crypto.createHash('sha256').update(data1).digest('hex');
+    const hash2 = crypto.createHash('sha256').update(data2).digest('hex');
+    console.log('Hash 1:', hash1);
+    console.log('Hash 2:', hash2);
+    console.log('Match:', hash1 === hash2);
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## 🚀 Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Real-time Streaming" icon="stream">
+    Integrate with Kafka for real-time log processing
+  </Card>
+  
+  <Card title="Advanced Search" icon="magnifying-glass">
+    Add Elasticsearch for full-text search
+  </Card>
+  
+  <Card title="Alerting" icon="bell">
+    Implement real-time alerts on log patterns
+  </Card>
+  
+  <Card title="Visualization" icon="chart-line">
+    Create Grafana dashboards for log analytics
+  </Card>
+</CardGroup>
+
+## 📚 Additional Resources
+
+<CardGroup cols={2}>
+  <Card title="IPFS Documentation" icon="book">
+    [IPFS Docs](https://docs.ipfs.tech/)
+  </Card>
+  
+  <Card title="Log Management" icon="file">
+    [Best Practices](https://www.loggly.com/ultimate-guide/logging-best-practices/)
+  </Card>
+  
+  <Card title="Compliance" icon="shield">
+    [SOC 2 Requirements](https://www.aicpa.org/interestareas/frc/assuranceadvisoryservices/aicpasoc2report)
+  </Card>
+  
+  <Card title="Cryptography" icon="lock">
+    [Hash Functions](https://en.wikipedia.org/wiki/Cryptographic_hash_function)
+  </Card>
+</CardGroup>

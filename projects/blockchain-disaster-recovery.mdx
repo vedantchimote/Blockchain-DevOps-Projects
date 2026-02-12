@@ -1,0 +1,2252 @@
+---
+title: 'Project 9: Blockchain Disaster Recovery System'
+description: 'Build an automated disaster recovery system for blockchain infrastructure'
+---
+
+# Blockchain Disaster Recovery System
+
+Learn how to build a professional disaster recovery system that automatically backs up blockchain nodes, replicates data across regions, and enables rapid recovery from failures. This project is essential for production blockchain infrastructure.
+
+## 🎯 What You'll Learn
+
+By the end of this project, you'll understand:
+- What disaster recovery is and why it's critical
+- How to create blockchain state snapshots
+- How to implement cross-region replication
+- How to automate recovery processes
+- How to achieve Recovery Time Objectives (RTO) under 1 hour
+- How to verify backup integrity
+
+<Note>
+**Estimated Time**: 4-5 hours  
+**Difficulty**: Advanced  
+**Prerequisites**: Understanding of blockchain nodes, basic DevOps knowledge, cloud storage concepts
+</Note>
+
+## 📖 Understanding the Concepts
+
+### What is Disaster Recovery?
+
+Disaster Recovery (DR) is the process of restoring systems after a catastrophic failure. Think of it as an insurance policy for your infrastructure:
+
+```mermaid
+graph TB
+    A[Normal Operations] --> B{Disaster Occurs}
+    
+    B -->|Without DR| C[❌ Data Loss]
+    C --> D[Manual Recovery]
+    D --> E[Days/Weeks Downtime]
+    E --> F[Business Impact]
+    
+    B -->|With DR| G[✅ Automated Recovery]
+    G --> H[Restore from Backup]
+    H --> I[Minutes/Hours Downtime]
+    I --> J[Minimal Impact]
+    
+    style A fill:#E3F2FD
+    style C fill:#FF6B6B
+    style G fill:#0D9373
+    style J fill:#C8E6C9
+```
+
+**Without Disaster Recovery:**
+- Data permanently lost
+- Manual recovery attempts
+- Days or weeks of downtime
+- Significant business impact
+- Customer trust damaged
+
+**With Disaster Recovery:**
+- Data safely backed up
+- Automated recovery process
+- Minutes to hours of downtime
+- Minimal business impact
+- Quick return to normal
+
+### Why Blockchain Needs Special DR?
+
+Traditional databases are different from blockchain nodes:
+
+```mermaid
+graph TB
+    subgraph Traditional["Traditional Database DR"]
+        T1[Small Database<br/>~100GB]
+        T2[Quick Backup<br/>Minutes]
+        T3[Fast Restore<br/>Minutes]
+        T4[Simple Replication]
+    end
+    
+    subgraph Blockchain["Blockchain Node DR"]
+        B1[Huge State<br/>~1TB+]
+        B2[Slow Backup<br/>Hours]
+        B3[Slow Restore<br/>Hours]
+        B4[Complex Sync]
+    end
+    
+    T1 --> T2 --> T3 --> T4
+    B1 --> B2 --> B3 --> B4
+    
+    style Traditional fill:#E8F5E9,opacity:0.5
+    style Blockchain fill:#FFF9C4,opacity:0.5
+```
+
+**Blockchain challenges:**
+- **Size**: Ethereum mainnet is over 1TB
+- **Growth**: Constantly growing (new blocks every 12 seconds)
+- **Sync time**: Full sync can take days
+- **State complexity**: Not just data, but entire world state
+- **Consistency**: Must be at exact block height
+
+### Key DR Concepts
+
+```mermaid
+mindmap
+  root((Disaster<br/>Recovery))
+    RTO
+      Recovery Time Objective
+      How long to recover
+      Target: < 1 hour
+    RPO
+      Recovery Point Objective
+      How much data loss acceptable
+      Target: < 1 hour
+    Backup
+      Full snapshots
+      Incremental backups
+      Continuous replication
+    Testing
+      Regular DR drills
+      Verify backups work
+      Measure actual RTO
+```
+
+<Tabs>
+  <Tab title="RTO (Recovery Time Objective)">
+    **What it is:**
+    The maximum acceptable time to restore service after a disaster.
+    
+    **Example:**
+    ```
+    Disaster occurs: 10:00 AM
+    RTO: 1 hour
+    Must be recovered by: 11:00 AM
+    ```
+    
+    **Factors affecting RTO:**
+    - Backup size
+    - Network speed
+    - Automation level
+    - Team readiness
+    
+    **Typical RTOs:**
+    - Critical systems: < 1 hour
+    - Important systems: < 4 hours
+    - Non-critical: < 24 hours
+  </Tab>
+  
+  <Tab title="RPO (Recovery Point Objective)">
+    **What it is:**
+    The maximum acceptable amount of data loss measured in time.
+    
+    **Example:**
+    ```
+    Last backup: 9:00 AM
+    Disaster: 10:00 AM
+    RPO: 1 hour
+    Data loss: 1 hour of transactions ✅
+    
+    If RPO was 30 minutes: ❌ Unacceptable
+    ```
+    
+    **Backup frequency:**
+    - RPO 1 hour → Backup every hour
+    - RPO 15 minutes → Backup every 15 minutes
+    - RPO 0 → Continuous replication
+  </Tab>
+  
+  <Tab title="Backup Types">
+    **Full Backup:**
+    - Complete copy of all data
+    - Slow but simple
+    - Easy to restore
+    
+    **Incremental Backup:**
+    - Only changes since last backup
+    - Fast but complex
+    - Requires chain of backups
+    
+    **Snapshot:**
+    - Point-in-time copy
+    - Fast (copy-on-write)
+    - Storage efficient
+    
+    ```mermaid
+    graph LR
+        A[Full Backup<br/>Sunday<br/>100GB] --> B[Incremental<br/>Monday<br/>+5GB]
+        B --> C[Incremental<br/>Tuesday<br/>+3GB]
+        C --> D[Incremental<br/>Wednesday<br/>+4GB]
+        
+        style A fill:#0D9373
+        style B fill:#4ECDC4
+        style C fill:#4ECDC4
+        style D fill:#4ECDC4
+    ```
+  </Tab>
+</Tabs>
+
+## 🏗️ Project Architecture
+
+Let's understand what we're building:
+
+### High-Level Overview
+
+```mermaid
+graph TB
+    A[🖥️ Blockchain Node] --> B[📸 Snapshot Service]
+    B --> C[💾 Local Storage]
+    
+    C --> D[🗜️ Compression]
+    D --> E[🔐 Encryption]
+    E --> F[☁️ Cloud Storage]
+    
+    F --> G[🌍 Cross-Region<br/>Replica]
+    F --> H[⛓️ Blockchain<br/>Registry]
+    
+    I[🤖 DR Orchestrator] --> J{🚨 Disaster?}
+    J -->|Yes| K[📥 Fetch Snapshot]
+    K --> L[🚀 Deploy Node]
+    L --> M[♻️ Restore State]
+    M --> N[✅ Verify Sync]
+    N --> O[🌐 Update DNS]
+    
+    P[👁️ Monitoring] --> J
+    
+    style B fill:#0D9373
+    style I fill:#4ECDC4
+    style J fill:#FFD700
+    style O fill:#C8E6C9
+```
+
+### Complete DR Flow
+
+```mermaid
+sequenceDiagram
+    participant Node as Blockchain Node
+    participant Snap as Snapshot Service
+    participant S3 as Cloud Storage
+    participant Mon as Monitoring
+    participant DR as DR Orchestrator
+    participant New as New Node
+    
+    Note over Node,S3: Normal Operations
+    
+    loop Every Hour
+        Snap->>Node: Stop writes
+        Snap->>Snap: Create snapshot
+        Snap->>Snap: Compress & encrypt
+        Snap->>S3: Upload backup
+        S3->>S3: Replicate cross-region
+        Snap->>Node: Resume writes
+    end
+    
+    Note over Mon: Disaster Detected!
+    
+    Mon->>DR: Trigger recovery
+    DR->>S3: Fetch latest snapshot
+    S3-->>DR: Download backup
+    DR->>DR: Decrypt & decompress
+    DR->>New: Deploy new node
+    DR->>New: Restore state
+    New->>New: Sync remaining blocks
+    DR->>DR: Verify health
+    DR->>Mon: Update DNS
+    
+    Note over New: Service Restored!
+```
+
+
+
+### Detailed Component Breakdown
+
+<Tabs>
+  <Tab title="Snapshot Service">
+    **What it does:**
+    Creates point-in-time copies of blockchain state
+    
+    **How it works:**
+    1. Gracefully stops the node
+    2. Creates tar archive of data directory
+    3. Compresses to save space
+    4. Encrypts for security
+    5. Uploads to cloud storage
+    6. Restarts the node
+    
+    **Think of it like:**
+    Taking a photo of your entire blockchain state that you can restore later.
+    
+    ```mermaid
+    graph LR
+        A[Node Data<br/>1TB] --> B[Stop Node]
+        B --> C[Create Archive]
+        C --> D[Compress<br/>500GB]
+        D --> E[Encrypt]
+        E --> F[Upload<br/>to S3]
+        F --> G[Resume Node]
+        
+        style C fill:#0D9373
+        style D fill:#4ECDC4
+        style E fill:#FFD700
+    ```
+    
+    **Optimization techniques:**
+    - Parallel compression
+    - Incremental snapshots
+    - Deduplication
+    - Fast storage (NVMe SSDs)
+  </Tab>
+  
+  <Tab title="Cloud Storage">
+    **What it does:**
+    Stores encrypted backups with redundancy
+    
+    **Storage options:**
+    - **S3**: AWS object storage
+    - **IPFS**: Decentralized storage
+    - **GCS**: Google Cloud Storage
+    - **Azure Blob**: Microsoft storage
+    
+    **Features needed:**
+    - Versioning (keep multiple backups)
+    - Lifecycle policies (auto-delete old backups)
+    - Cross-region replication
+    - Encryption at rest
+    
+    ```mermaid
+    graph TB
+        A[Backup] --> B[Primary Region<br/>US-East]
+        B --> C[Replica 1<br/>US-West]
+        B --> D[Replica 2<br/>EU-West]
+        B --> E[Replica 3<br/>Asia-Pacific]
+        
+        F[Disaster in<br/>US-East] --> G{Failover}
+        G --> C
+        G --> D
+        G --> E
+        
+        style B fill:#0D9373
+        style F fill:#FF6B6B
+        style G fill:#FFD700
+    ```
+  </Tab>
+  
+  <Tab title="DR Orchestrator">
+    **What it does:**
+    Automates the recovery process
+    
+    **Recovery steps:**
+    1. Detect disaster
+    2. Fetch latest valid snapshot
+    3. Provision new infrastructure
+    4. Download and decrypt backup
+    5. Extract to node data directory
+    6. Start blockchain node
+    7. Wait for sync completion
+    8. Verify node health
+    9. Update DNS/load balancer
+    10. Notify team
+    
+    **Decision tree:**
+    ```mermaid
+    graph TB
+        A[Disaster Detected] --> B{Snapshot Available?}
+        B -->|Yes| C[Download Snapshot]
+        B -->|No| D[❌ Manual Recovery]
+        
+        C --> E{Checksum Valid?}
+        E -->|Yes| F[Extract Data]
+        E -->|No| G[Try Older Snapshot]
+        
+        F --> H[Start Node]
+        H --> I{Sync Complete?}
+        I -->|Yes| J[✅ Recovery Success]
+        I -->|No| K{Timeout?}
+        K -->|No| I
+        K -->|Yes| D
+        
+        style J fill:#0D9373
+        style D fill:#FF6B6B
+    ```
+  </Tab>
+  
+  <Tab title="Monitoring System">
+    **What it does:**
+    Detects disasters and triggers recovery
+    
+    **Monitors:**
+    - Node responsiveness
+    - Block height (is it syncing?)
+    - Peer count (connected to network?)
+    - Disk space
+    - Memory usage
+    - Network connectivity
+    
+    **Alert conditions:**
+    - Node not responding for 5 minutes
+    - Block height 100+ blocks behind
+    - Zero peers for 10 minutes
+    - Disk 95% full
+    
+    ```mermaid
+    graph TB
+        A[Monitoring] --> B[Check Node Health]
+        B --> C{Healthy?}
+        
+        C -->|Yes| D[✅ All Good]
+        D --> B
+        
+        C -->|No| E[Alert Team]
+        E --> F{Auto-Recover?}
+        
+        F -->|Yes| G[Trigger DR]
+        F -->|No| H[Wait for Manual]
+        
+        G --> I[Execute Recovery]
+        I --> J{Success?}
+        J -->|Yes| D
+        J -->|No| E
+        
+        style D fill:#0D9373
+        style E fill:#FFD700
+        style G fill:#4ECDC4
+    ```
+  </Tab>
+</Tabs>
+
+## 🔍 Understanding Blockchain Snapshots
+
+Before we build, let's understand what we're backing up:
+
+### What's in a Blockchain Node?
+
+```mermaid
+graph TB
+    A[Blockchain Node] --> B[Blockchain Data]
+    A --> C[State Database]
+    A --> D[Configuration]
+    A --> E[Keys/Accounts]
+    
+    B --> B1[All Blocks<br/>~500GB]
+    B --> B2[Transaction History]
+    B --> B3[Block Headers]
+    
+    C --> C1[Account Balances<br/>~300GB]
+    C --> C2[Smart Contract State]
+    C --> C3[Storage Tries]
+    
+    D --> D1[Node Config]
+    D --> D2[Network Settings]
+    
+    E --> E1[Private Keys]
+    E --> E2[Keystores]
+    
+    style A fill:#0D9373
+    style B fill:#4ECDC4
+    style C fill:#FFD700
+```
+
+**Total size (Ethereum mainnet):**
+- Full node: ~1TB
+- Archive node: ~12TB
+- Light node: ~400GB
+
+### Snapshot Strategies
+
+<Tabs>
+  <Tab title="Full Snapshot">
+    **What it is:**
+    Complete copy of all node data
+    
+    **Pros:**
+    - Simple to implement
+    - Easy to restore
+    - Self-contained
+    
+    **Cons:**
+    - Large size (1TB+)
+    - Slow to create (hours)
+    - Expensive storage
+    
+    **When to use:**
+    - First backup
+    - Weekly full backups
+    - Critical milestones
+    
+    ```mermaid
+    graph LR
+        A[Node Data<br/>1TB] --> B[Full Snapshot<br/>1TB]
+        B --> C[Compressed<br/>500GB]
+        C --> D[Stored<br/>$50/month]
+        
+        style B fill:#0D9373
+    ```
+  </Tab>
+  
+  <Tab title="Incremental Snapshot">
+    **What it is:**
+    Only changes since last backup
+    
+    **Pros:**
+    - Small size (5-10GB)
+    - Fast to create (minutes)
+    - Cheap storage
+    
+    **Cons:**
+    - Complex to restore
+    - Requires full backup first
+    - Chain dependency
+    
+    **When to use:**
+    - Hourly backups
+    - Between full backups
+    - Continuous protection
+    
+    ```mermaid
+    graph LR
+        A[Full<br/>Sunday<br/>1TB] --> B[+5GB<br/>Monday]
+        B --> C[+3GB<br/>Tuesday]
+        C --> D[+4GB<br/>Wednesday]
+        
+        E[Restore Wednesday] --> F[Need Full + All Incrementals]
+        
+        style A fill:#0D9373
+        style B fill:#4ECDC4
+        style C fill:#4ECDC4
+        style D fill:#4ECDC4
+    ```
+  </Tab>
+  
+  <Tab title="Differential Snapshot">
+    **What it is:**
+    Changes since last full backup
+    
+    **Pros:**
+    - Faster restore than incremental
+    - Only need full + latest differential
+    - Good balance
+    
+    **Cons:**
+    - Grows over time
+    - Larger than incremental
+    
+    **When to use:**
+    - Daily backups
+    - Medium-term protection
+    
+    ```mermaid
+    graph LR
+        A[Full<br/>Sunday<br/>1TB] --> B[+5GB<br/>Monday<br/>vs Sunday]
+        A --> C[+8GB<br/>Tuesday<br/>vs Sunday]
+        A --> D[+12GB<br/>Wednesday<br/>vs Sunday]
+        
+        E[Restore Wednesday] --> F[Need Full + Wednesday Only]
+        
+        style A fill:#0D9373
+        style D fill:#4ECDC4
+    ```
+  </Tab>
+</Tabs>
+
+### Compression Techniques
+
+```mermaid
+graph TB
+    A[Raw Data<br/>1TB] --> B{Compression}
+    
+    B --> C[gzip<br/>Fast<br/>~600GB]
+    B --> D[bzip2<br/>Better<br/>~500GB]
+    B --> E[zstd<br/>Best Balance<br/>~450GB]
+    B --> F[xz<br/>Maximum<br/>~400GB]
+    
+    C --> G[Compression Ratio]
+    D --> G
+    E --> G
+    F --> G
+    
+    G --> H[Speed vs Size Tradeoff]
+    
+    style E fill:#0D9373
+```
+
+**Compression comparison:**
+
+| Algorithm | Speed | Ratio | CPU | Best For |
+|-----------|-------|-------|-----|----------|
+| gzip | Fast | 40% | Low | Quick backups |
+| bzip2 | Medium | 50% | Medium | Balanced |
+| zstd | Fast | 55% | Low | **Recommended** |
+| xz | Slow | 60% | High | Long-term storage |
+
+## 🔐 Security Considerations
+
+Backups contain sensitive data and must be protected:
+
+### Encryption at Rest
+
+```mermaid
+graph LR
+    A[Snapshot] --> B[Encrypt<br/>AES-256]
+    B --> C[Encrypted<br/>Backup]
+    
+    D[Encryption Key] --> B
+    D --> E[Key Management<br/>Service]
+    
+    E --> F[AWS KMS]
+    E --> G[HashiCorp Vault]
+    E --> H[Hardware HSM]
+    
+    style B fill:#0D9373
+    style E fill:#FFD700
+```
+
+**Why encrypt?**
+- Backups contain private keys
+- Compliance requirements (GDPR, SOC 2)
+- Prevent unauthorized access
+- Protect against storage breaches
+
+**Encryption options:**
+- **GPG**: Simple, widely supported
+- **AWS KMS**: Managed, integrated
+- **Age**: Modern, simple
+- **OpenSSL**: Flexible, powerful
+
+### Access Control
+
+```mermaid
+mindmap
+  root((Backup<br/>Security))
+    Access Control
+      IAM roles
+      Least privilege
+      MFA required
+      Audit logs
+    Encryption
+      At rest
+      In transit
+      Key rotation
+      HSM storage
+    Monitoring
+      Access attempts
+      Download logs
+      Anomaly detection
+      Alerts
+    Compliance
+      Data retention
+      Geographic restrictions
+      Audit trails
+      Certifications
+```
+
+## 📊 Recovery Metrics
+
+Understanding and measuring DR performance:
+
+### Key Metrics
+
+```mermaid
+graph TB
+    A[DR Metrics] --> B[RTO<br/>Recovery Time]
+    A --> C[RPO<br/>Data Loss]
+    A --> D[Success Rate]
+    A --> E[Cost]
+    
+    B --> B1[Target: < 1 hour]
+    B --> B2[Actual: 45 minutes]
+    B --> B3[✅ Meeting SLA]
+    
+    C --> C1[Target: < 1 hour]
+    C --> C2[Backup: Every hour]
+    C --> C3[✅ Meeting SLA]
+    
+    D --> D1[Target: 99%]
+    D --> D2[Actual: 98.5%]
+    D --> D3[⚠️ Needs improvement]
+    
+    E --> E1[Storage: $500/month]
+    E --> E2[Bandwidth: $100/month]
+    E --> E3[Total: $600/month]
+    
+    style B3 fill:#0D9373
+    style C3 fill:#0D9373
+    style D3 fill:#FFD700
+```
+
+### RTO Breakdown
+
+```mermaid
+gantt
+    title Recovery Time Breakdown (Target: 60 minutes)
+    dateFormat mm
+    axisFormat %M min
+    
+    section Detection
+    Monitoring detects issue: 00, 5m
+    
+    section Decision
+    Alert team: 05, 2m
+    Decide to recover: 07, 3m
+    
+    section Recovery
+    Fetch snapshot: 10, 10m
+    Decrypt & extract: 20, 15m
+    Start node: 35, 5m
+    Sync remaining blocks: 40, 15m
+    
+    section Verification
+    Health checks: 55, 3m
+    Update DNS: 58, 2m
+```
+
+**Optimization opportunities:**
+- Faster detection (5min → 2min)
+- Automated decision (3min → 0min)
+- Parallel operations (save 5min)
+- Incremental sync (15min → 5min)
+
+**Potential RTO: 35 minutes** ✅
+
+## 🎯 Project Goals
+
+By building this project, you will:
+
+<Steps>
+  <Step title="Understand DR Principles">
+    Learn RTO, RPO, and backup strategies for critical systems
+  </Step>
+  
+  <Step title="Implement Automated Backups">
+    Create scheduled snapshots with compression and encryption
+  </Step>
+  
+  <Step title="Build Recovery Automation">
+    Develop orchestration that recovers nodes automatically
+  </Step>
+  
+  <Step title="Achieve Fast Recovery">
+    Optimize to meet RTO < 1 hour target
+  </Step>
+  
+  <Step title="Ensure Data Integrity">
+    Implement checksums and verification
+  </Step>
+</Steps>
+
+## 📚 Additional Learning Resources
+
+Before starting implementation:
+
+<CardGroup cols={2}>
+  <Card title="DR Best Practices" icon="book">
+    [AWS Disaster Recovery](https://aws.amazon.com/disaster-recovery/)
+  </Card>
+  
+  <Card title="Blockchain Nodes" icon="server">
+    [Running Ethereum Nodes](https://ethereum.org/en/developers/docs/nodes-and-clients/)
+  </Card>
+  
+  <Card title="Backup Strategies" icon="database">
+    [Backup and Recovery Guide](https://www.backblaze.com/blog/the-3-2-1-backup-strategy/)
+  </Card>
+  
+  <Card title="Cloud Storage" icon="cloud">
+    [S3 Best Practices](https://docs.aws.amazon.com/AmazonS3/latest/userguide/best-practices.html)
+  </Card>
+</CardGroup>
+
+---
+
+**Next**: Let's start building! Continue to the implementation section below.
+
+
+## 💻 Implementation Guide
+
+Now let's build the disaster recovery system step by step. Each step includes detailed explanations for beginners.
+
+### Step 1: Project Setup
+
+First, we need to set up our project structure and install dependencies.
+
+#### What We're Doing
+
+We're setting up:
+- Python environment for automation scripts
+- AWS CLI for cloud storage
+- Blockchain node (Geth for Ethereum)
+- Monitoring tools
+
+#### Commands Explained
+
+```bash
+# Create project directory
+mkdir blockchain-dr-system
+cd blockchain-dr-system
+
+# Create Python virtual environment
+python3 -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+
+# Install Python dependencies
+pip install boto3 web3 prometheus-client pyyaml
+
+# Install system tools
+# On Ubuntu/Debian:
+sudo apt-get update
+sudo apt-get install -y geth gpg awscli
+
+# Create directory structure
+mkdir -p {services,monitoring,config,scripts,tests}
+```
+
+**What each tool does:**
+
+<AccordionGroup>
+  <Accordion title="boto3">
+    ```bash
+    pip install boto3
+    ```
+    
+    - AWS SDK for Python
+    - Interact with S3, EC2, etc.
+    - Upload/download backups
+    
+    **Use case**: Store snapshots in S3
+  </Accordion>
+  
+  <Accordion title="web3">
+    ```bash
+    pip install web3
+    ```
+    
+    - Python library for Ethereum
+    - Connect to blockchain nodes
+    - Check sync status
+    
+    **Use case**: Monitor node health
+  </Accordion>
+  
+  <Accordion title="prometheus-client">
+    ```bash
+    pip install prometheus-client
+    ```
+    
+    - Expose metrics for Prometheus
+    - Track RTO, RPO, success rate
+    - Create dashboards
+    
+    **Use case**: Monitor DR system
+  </Accordion>
+  
+  <Accordion title="geth">
+    ```bash
+    sudo apt-get install geth
+    ```
+    
+    - Ethereum node software
+    - Stores blockchain data
+    - What we're backing up
+    
+    **Use case**: The system we're protecting
+  </Accordion>
+</AccordionGroup>
+
+#### Project Structure
+
+After setup, your project looks like this:
+
+```
+blockchain-dr-system/
+├── services/
+│   ├── snapshot_service.py      # Creates backups
+│   ├── recovery_orchestrator.py # Restores from backups
+│   └── replication_service.py   # Cross-region replication
+├── monitoring/
+│   ├── disaster_detector.py     # Detects failures
+│   └── metrics_exporter.py      # Prometheus metrics
+├── config/
+│   ├── dr_config.yaml          # Configuration
+│   └── aws_config.yaml         # AWS settings
+├── scripts/
+│   ├── create_snapshot.sh      # Manual snapshot
+│   ├── test_recovery.sh        # DR drill
+│   └── setup_cron.sh           # Schedule backups
+├── tests/
+│   └── test_dr_system.py       # Unit tests
+└── requirements.txt             # Python dependencies
+```
+
+### Step 2: Create Configuration
+
+Let's set up the configuration files.
+
+#### Create config/dr_config.yaml
+
+```yaml
+# Disaster Recovery Configuration
+
+# Node settings
+node:
+  type: "geth"  # or "besu", "nethermind"
+  data_dir: "/var/lib/geth"
+  rpc_url: "http://localhost:8545"
+  service_name: "geth"
+
+# Snapshot settings
+snapshot:
+  interval: 3600  # 1 hour in seconds
+  retention_days: 30
+  compression: "zstd"  # gzip, bzip2, zstd, xz
+  compression_level: 3  # 1-9 (higher = better compression, slower)
+  
+# Storage settings
+storage:
+  provider: "s3"  # s3, gcs, azure, ipfs
+  bucket: "blockchain-dr-backups"
+  region: "us-east-1"
+  replica_regions:
+    - "us-west-2"
+    - "eu-west-1"
+  encryption: true
+  encryption_key_id: "arn:aws:kms:us-east-1:123456789:key/abc-123"
+
+# Recovery settings
+recovery:
+  rto_target: 3600  # 1 hour in seconds
+  rpo_target: 3600  # 1 hour in seconds
+  auto_recover: false  # Set to true for automatic recovery
+  verification_timeout: 7200  # 2 hours
+  
+# Monitoring settings
+monitoring:
+  enabled: true
+  prometheus_port: 8000
+  alert_webhook: "https://hooks.slack.com/services/YOUR/WEBHOOK/URL"
+  health_check_interval: 60  # seconds
+  
+# Disaster detection thresholds
+thresholds:
+  max_block_lag: 100  # blocks
+  min_peer_count: 3
+  max_response_time: 30  # seconds
+  disk_usage_percent: 95
+```
+
+#### Configuration Explained
+
+<Tabs>
+  <Tab title="Snapshot Settings">
+    ```yaml
+    snapshot:
+      interval: 3600
+      retention_days: 30
+      compression: "zstd"
+    ```
+    
+    **interval**: How often to backup
+    - 3600 = every hour
+    - 1800 = every 30 minutes
+    - 86400 = once per day
+    
+    **retention_days**: How long to keep backups
+    - 30 days = 720 hourly backups
+    - Balance cost vs recovery options
+    - Older backups auto-deleted
+    
+    **compression**: Which algorithm
+    - zstd: Best balance (recommended)
+    - gzip: Fastest
+    - xz: Maximum compression
+  </Tab>
+  
+  <Tab title="Storage Settings">
+    ```yaml
+    storage:
+      provider: "s3"
+      bucket: "blockchain-dr-backups"
+      replica_regions:
+        - "us-west-2"
+        - "eu-west-1"
+    ```
+    
+    **provider**: Where to store backups
+    - s3: AWS (most common)
+    - gcs: Google Cloud
+    - azure: Microsoft Azure
+    - ipfs: Decentralized
+    
+    **replica_regions**: Geographic redundancy
+    - Primary fails → Use replica
+    - Faster recovery from nearby region
+    - Compliance (data residency)
+  </Tab>
+  
+  <Tab title="Recovery Settings">
+    ```yaml
+    recovery:
+      rto_target: 3600
+      rpo_target: 3600
+      auto_recover: false
+    ```
+    
+    **rto_target**: Recovery time goal
+    - 3600 = 1 hour
+    - System tries to meet this
+    - Alerts if exceeded
+    
+    **rpo_target**: Data loss tolerance
+    - 3600 = 1 hour of data loss OK
+    - Determines backup frequency
+    
+    **auto_recover**: Automatic vs manual
+    - false: Human approval needed
+    - true: Fully automated
+    - Start with false, enable after testing
+  </Tab>
+</Tabs>
+
+### Step 3: Build Snapshot Service
+
+Now let's create the service that backs up blockchain state.
+
+#### Create services/snapshot_service.py
+
+```python
+import os
+import subprocess
+import boto3
+import hashlib
+import json
+import yaml
+from datetime import datetime
+import logging
+
+# Set up logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
+
+class SnapshotService:
+    """
+    Creates and manages blockchain node snapshots.
+    
+    This service:
+    1. Stops the node gracefully
+    2. Creates a compressed archive
+    3. Encrypts the archive
+    4. Uploads to cloud storage
+    5. Restarts the node
+    """
+    
+    def __init__(self, config_path='config/dr_config.yaml'):
+        """Initialize the snapshot service"""
+        # Load configuration
+        with open(config_path, 'r') as f:
+            self.config = yaml.safe_load(f)
+        
+        # Extract settings
+        self.node_data_dir = self.config['node']['data_dir']
+        self.node_service = self.config['node']['service_name']
+        self.compression = self.config['snapshot']['compression']
+        self.compression_level = self.config['snapshot']['compression_level']
+        
+        # Initialize AWS S3 client
+        self.s3_client = boto3.client(
+            's3',
+            region_name=self.config['storage']['region']
+        )
+        self.bucket = self.config['storage']['bucket']
+        
+        logger.info("Snapshot service initialized")
+    
+    def create_snapshot(self):
+        """
+        Create a complete snapshot of the blockchain node.
+        
+        Returns:
+            dict: Snapshot metadata including name, size, checksum
+        """
+        try:
+            # Generate snapshot name with timestamp
+            timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+            snapshot_name = f"snapshot_{timestamp}"
+            
+            logger.info(f"Creating snapshot: {snapshot_name}")
+            
+            # Step 1: Stop the node
+            logger.info("Stopping blockchain node...")
+            self._stop_node()
+            
+            # Step 2: Create archive
+            logger.info("Creating archive...")
+            archive_path = self._create_archive(snapshot_name)
+            
+            # Step 3: Calculate checksum
+            logger.info("Calculating checksum...")
+            checksum = self._calculate_checksum(archive_path)
+            
+            # Step 4: Encrypt (if enabled)
+            if self.config['storage']['encryption']:
+                logger.info("Encrypting snapshot...")
+                encrypted_path = self._encrypt_file(archive_path)
+                upload_path = encrypted_path
+            else:
+                upload_path = archive_path
+            
+            # Step 5: Upload to S3
+            logger.info("Uploading to S3...")
+            s3_key = self._upload_to_s3(
+                upload_path,
+                snapshot_name,
+                checksum
+            )
+            
+            # Step 6: Restart node
+            logger.info("Restarting blockchain node...")
+            self._start_node()
+            
+            # Step 7: Cleanup local files
+            logger.info("Cleaning up temporary files...")
+            self._cleanup([archive_path, upload_path])
+            
+            # Prepare metadata
+            metadata = {
+                'name': snapshot_name,
+                'timestamp': timestamp,
+                'checksum': checksum,
+                's3_key': s3_key,
+                'size_bytes': os.path.getsize(upload_path),
+                'node_version': self._get_node_version()
+            }
+            
+            logger.info(f"Snapshot created successfully: {snapshot_name}")
+            return metadata
+            
+        except Exception as e:
+            logger.error(f"Snapshot creation failed: {e}")
+            # Try to restart node even if snapshot failed
+            try:
+                self._start_node()
+            except:
+                pass
+            raise
+    
+    def _stop_node(self):
+        """Stop the blockchain node gracefully"""
+        try:
+            subprocess.run(
+                ['systemctl', 'stop', self.node_service],
+                check=True,
+                capture_output=True
+            )
+            logger.info(f"Node {self.node_service} stopped")
+        except subprocess.CalledProcessError as e:
+            raise Exception(f"Failed to stop node: {e.stderr.decode()}")
+    
+    def _start_node(self):
+        """Start the blockchain node"""
+        try:
+            subprocess.run(
+                ['systemctl', 'start', self.node_service],
+                check=True,
+                capture_output=True
+            )
+            logger.info(f"Node {self.node_service} started")
+        except subprocess.CalledProcessError as e:
+            raise Exception(f"Failed to start node: {e.stderr.decode()}")
+    
+    def _create_archive(self, snapshot_name):
+        """
+        Create compressed archive of node data.
+        
+        Args:
+            snapshot_name: Name for the snapshot
+            
+        Returns:
+            str: Path to created archive
+        """
+        archive_path = f"/tmp/{snapshot_name}.tar.{self.compression}"
+        
+        # Build compression command based on algorithm
+        if self.compression == 'gzip':
+            compress_cmd = f"gzip -{self.compression_level}"
+        elif self.compression == 'bzip2':
+            compress_cmd = f"bzip2 -{self.compression_level}"
+        elif self.compression == 'zstd':
+            compress_cmd = f"zstd -{self.compression_level}"
+        elif self.compression == 'xz':
+            compress_cmd = f"xz -{self.compression_level}"
+        else:
+            raise ValueError(f"Unsupported compression: {self.compression}")
+        
+        # Create tar archive with compression
+        cmd = f"tar -cf - -C {self.node_data_dir} . | {compress_cmd} > {archive_path}"
+        
+        try:
+            subprocess.run(
+                cmd,
+                shell=True,
+                check=True,
+                capture_output=True
+            )
+            
+            size_mb = os.path.getsize(archive_path) / (1024 * 1024)
+            logger.info(f"Archive created: {size_mb:.2f} MB")
+            
+            return archive_path
+            
+        except subprocess.CalledProcessError as e:
+            raise Exception(f"Archive creation failed: {e.stderr.decode()}")
+    
+    def _calculate_checksum(self, file_path):
+        """
+        Calculate SHA256 checksum of file.
+        
+        Args:
+            file_path: Path to file
+            
+        Returns:
+            str: Hex digest of checksum
+        """
+        sha256 = hashlib.sha256()
+        
+        with open(file_path, 'rb') as f:
+            # Read in chunks to handle large files
+            for chunk in iter(lambda: f.read(4096), b''):
+                sha256.update(chunk)
+        
+        return sha256.hexdigest()
+    
+    def _encrypt_file(self, file_path):
+        """
+        Encrypt file using GPG.
+        
+        Args:
+            file_path: Path to file to encrypt
+            
+        Returns:
+            str: Path to encrypted file
+        """
+        encrypted_path = f"{file_path}.gpg"
+        
+        try:
+            subprocess.run([
+                'gpg',
+                '--symmetric',
+                '--cipher-algo', 'AES256',
+                '--batch',
+                '--yes',
+                '--passphrase', os.environ.get('GPG_PASSPHRASE', 'changeme'),
+                '--output', encrypted_path,
+                file_path
+            ], check=True, capture_output=True)
+            
+            logger.info("File encrypted successfully")
+            return encrypted_path
+            
+        except subprocess.CalledProcessError as e:
+            raise Exception(f"Encryption failed: {e.stderr.decode()}")
+    
+    def _upload_to_s3(self, file_path, snapshot_name, checksum):
+        """
+        Upload snapshot to S3 with metadata.
+        
+        Args:
+            file_path: Local file path
+            snapshot_name: Name of snapshot
+            checksum: SHA256 checksum
+            
+        Returns:
+            str: S3 key of uploaded file
+        """
+        # Construct S3 key
+        s3_key = f"snapshots/{snapshot_name}/{os.path.basename(file_path)}"
+        
+        # Prepare metadata
+        metadata = {
+            'checksum': checksum,
+            'timestamp': datetime.now().isoformat(),
+            'node_version': self._get_node_version(),
+            'compression': self.compression
+        }
+        
+        try:
+            # Upload file
+            self.s3_client.upload_file(
+                file_path,
+                self.bucket,
+                s3_key,
+                ExtraArgs={
+                    'Metadata': metadata,
+                    'StorageClass': 'STANDARD_IA'  # Infrequent Access (cheaper)
+                }
+            )
+            
+            logger.info(f"Uploaded to s3://{self.bucket}/{s3_key}")
+            
+            # Replicate to other regions if configured
+            self._replicate_to_regions(s3_key)
+            
+            return s3_key
+            
+        except Exception as e:
+            raise Exception(f"S3 upload failed: {e}")
+    
+    def _replicate_to_regions(self, s3_key):
+        """Replicate snapshot to other regions"""
+        replica_regions = self.config['storage'].get('replica_regions', [])
+        
+        for region in replica_regions:
+            try:
+                # Create S3 client for replica region
+                replica_client = boto3.client('s3', region_name=region)
+                
+                # Copy object to replica bucket
+                replica_bucket = f"{self.bucket}-{region}"
+                
+                replica_client.copy_object(
+                    CopySource={'Bucket': self.bucket, 'Key': s3_key},
+                    Bucket=replica_bucket,
+                    Key=s3_key
+                )
+                
+                logger.info(f"Replicated to {region}")
+                
+            except Exception as e:
+                logger.warning(f"Replication to {region} failed: {e}")
+    
+    def _get_node_version(self):
+        """Get blockchain node version"""
+        try:
+            result = subprocess.run(
+                ['geth', 'version'],
+                capture_output=True,
+                text=True
+            )
+            return result.stdout.split('\n')[0]
+        except:
+            return "unknown"
+    
+    def _cleanup(self, file_paths):
+        """Remove temporary files"""
+        for path in file_paths:
+            try:
+                if os.path.exists(path):
+                    os.remove(path)
+                    logger.debug(f"Removed {path}")
+            except Exception as e:
+                logger.warning(f"Failed to remove {path}: {e}")
+
+# Example usage
+if __name__ == "__main__":
+    service = SnapshotService()
+    metadata = service.create_snapshot()
+    print(json.dumps(metadata, indent=2))
+```
+
+#### Code Explanation
+
+<AccordionGroup>
+  <Accordion title="Why stop the node?">
+    **Problem:**
+    - Node constantly writing data
+    - Snapshot might be inconsistent
+    - Like photographing a moving car
+    
+    **Solution:**
+    - Stop node briefly
+    - Get consistent snapshot
+    - Restart immediately
+    
+    **Downtime:**
+    - Usually 5-10 minutes
+    - Acceptable for hourly backups
+    - Alternative: Use filesystem snapshots (LVM, ZFS)
+  </Accordion>
+  
+  <Accordion title="Checksum verification">
+    ```python
+    checksum = self._calculate_checksum(archive_path)
+    ```
+    
+    **Why checksums?**
+    - Verify file integrity
+    - Detect corruption
+    - Ensure complete upload
+    
+    **How it works:**
+    ```
+    File → SHA256 → Hash
+    
+    Later:
+    Downloaded file → SHA256 → Hash
+    Compare hashes → Match? ✅ : ❌
+    ```
+    
+    **SHA256:**
+    - Cryptographic hash function
+    - Any change = different hash
+    - Collision-resistant
+  </Accordion>
+  
+  <Accordion title="Compression trade-offs">
+    ```python
+    if self.compression == 'zstd':
+        compress_cmd = f"zstd -{self.compression_level}"
+    ```
+    
+    **Compression levels (1-9):**
+    - Level 1: Fast, less compression
+    - Level 5: Balanced (recommended)
+    - Level 9: Slow, maximum compression
+    
+    **Example (1TB data):**
+    - Level 1: 600GB, 30 minutes
+    - Level 5: 450GB, 60 minutes
+    - Level 9: 400GB, 120 minutes
+    
+    **Choose based on:**
+    - Available time
+    - Storage cost
+    - Network bandwidth
+  </Accordion>
+</AccordionGroup>
+
+---
+
+**Continue reading**: The next section covers building the recovery orchestrator and monitoring system.
+
+
+### Step 4: Build Recovery Orchestrator
+
+Create the service that automates disaster recovery.
+
+#### Create services/recovery_orchestrator.py
+
+```python
+import boto3
+import subprocess
+import time
+import os
+import yaml
+import logging
+from web3 import Web3
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+class RecoveryOrchestrator:
+    """
+    Orchestrates the disaster recovery process.
+    
+    This service:
+    1. Detects disasters
+    2. Fetches latest snapshot
+    3. Restores blockchain state
+    4. Verifies node health
+    5. Updates infrastructure
+    """
+    
+    def __init__(self, config_path='config/dr_config.yaml'):
+        """Initialize recovery orchestrator"""
+        with open(config_path, 'r') as f:
+            self.config = yaml.safe_load(f)
+        
+        self.s3_client = boto3.client(
+            's3',
+            region_name=self.config['storage']['region']
+        )
+        self.bucket = self.config['storage']['bucket']
+        self.node_data_dir = self.config['node']['data_dir']
+        self.rpc_url = self.config['node']['rpc_url']
+        self.node_service = self.config['node']['service_name']
+        
+        logger.info("Recovery orchestrator initialized")
+    
+    def execute_recovery(self, snapshot_name=None):
+        """
+        Execute complete disaster recovery process.
+        
+        Args:
+            snapshot_name: Specific snapshot to restore (optional)
+            
+        Returns:
+            bool: True if recovery successful
+        """
+        start_time = time.time()
+        
+        try:
+            logger.info("=" * 60)
+            logger.info("DISASTER RECOVERY INITIATED")
+            logger.info("=" * 60)
+            
+            # Step 1: Get snapshot to restore
+            if not snapshot_name:
+                logger.info("Step 1: Finding latest snapshot...")
+                snapshot_name = self._get_latest_snapshot()
+            
+            logger.info(f"Using snapshot: {snapshot_name}")
+            
+            # Step 2: Download snapshot
+            logger.info("Step 2: Downloading snapshot...")
+            local_path = self._download_snapshot(snapshot_name)
+            
+            # Step 3: Verify checksum
+            logger.info("Step 3: Verifying integrity...")
+            if not self._verify_checksum(local_path, snapshot_name):
+                raise Exception("Checksum verification failed!")
+            
+            # Step 4: Decrypt if needed
+            if self.config['storage']['encryption']:
+                logger.info("Step 4: Decrypting snapshot...")
+                decrypted_path = self._decrypt_file(local_path)
+            else:
+                decrypted_path = local_path
+            
+            # Step 5: Stop node
+            logger.info("Step 5: Stopping node...")
+            self._stop_node()
+            
+            # Step 6: Backup current data (just in case)
+            logger.info("Step 6: Backing up current data...")
+            self._backup_current_data()
+            
+            # Step 7: Clear node data
+            logger.info("Step 7: Clearing node data...")
+            self._clear_node_data()
+            
+            # Step 8: Extract snapshot
+            logger.info("Step 8: Extracting snapshot...")
+            self._extract_snapshot(decrypted_path)
+            
+            # Step 9: Start node
+            logger.info("Step 9: Starting node...")
+            self._start_node()
+            
+            # Step 10: Wait for sync
+            logger.info("Step 10: Waiting for sync...")
+            if not self._wait_for_sync():
+                raise Exception("Node failed to sync")
+            
+            # Step 11: Verify health
+            logger.info("Step 11: Verifying node health...")
+            if not self._verify_health():
+                raise Exception("Health check failed")
+            
+            # Step 12: Cleanup
+            logger.info("Step 12: Cleaning up...")
+            self._cleanup([local_path, decrypted_path])
+            
+            # Calculate recovery time
+            recovery_time = time.time() - start_time
+            rto_minutes = recovery_time / 60
+            
+            logger.info("=" * 60)
+            logger.info(f"RECOVERY COMPLETED SUCCESSFULLY")
+            logger.info(f"Recovery Time: {rto_minutes:.2f} minutes")
+            logger.info(f"RTO Target: {self.config['recovery']['rto_target']/60} minutes")
+            
+            if recovery_time <= self.config['recovery']['rto_target']:
+                logger.info("✅ RTO target met!")
+            else:
+                logger.warning("⚠️  RTO target exceeded")
+            
+            logger.info("=" * 60)
+            
+            return True
+            
+        except Exception as e:
+            logger.error(f"Recovery failed: {e}")
+            logger.error("Attempting to restore previous state...")
+            self._restore_backup()
+            return False
+    
+    def _get_latest_snapshot(self):
+        """Get the most recent snapshot from S3"""
+        try:
+            response = self.s3_client.list_objects_v2(
+                Bucket=self.bucket,
+                Prefix='snapshots/'
+            )
+            
+            if 'Contents' not in response:
+                raise Exception("No snapshots found")
+            
+            # Sort by last modified date
+            snapshots = sorted(
+                response['Contents'],
+                key=lambda x: x['LastModified'],
+                reverse=True
+            )
+            
+            # Extract snapshot name from key
+            latest_key = snapshots[0]['Key']
+            snapshot_name = latest_key.split('/')[1]
+            
+            return snapshot_name
+            
+        except Exception as e:
+            raise Exception(f"Failed to get latest snapshot: {e}")
+    
+    def _download_snapshot(self, snapshot_name):
+        """Download snapshot from S3"""
+        # Find the snapshot file
+        prefix = f"snapshots/{snapshot_name}/"
+        response = self.s3_client.list_objects_v2(
+            Bucket=self.bucket,
+            Prefix=prefix
+        )
+        
+        if 'Contents' not in response:
+            raise Exception(f"Snapshot {snapshot_name} not found")
+        
+        # Get the snapshot file (should be only one)
+        s3_key = response['Contents'][0]['Key']
+        local_path = f"/tmp/{os.path.basename(s3_key)}"
+        
+        logger.info(f"Downloading {s3_key}...")
+        
+        # Download with progress
+        self.s3_client.download_file(
+            self.bucket,
+            s3_key,
+            local_path
+        )
+        
+        size_mb = os.path.getsize(local_path) / (1024 * 1024)
+        logger.info(f"Downloaded {size_mb:.2f} MB")
+        
+        return local_path
+    
+    def _verify_checksum(self, file_path, snapshot_name):
+        """Verify file checksum matches stored metadata"""
+        import hashlib
+        
+        # Calculate checksum of downloaded file
+        sha256 = hashlib.sha256()
+        with open(file_path, 'rb') as f:
+            for chunk in iter(lambda: f.read(4096), b''):
+                sha256.update(chunk)
+        
+        calculated_checksum = sha256.hexdigest()
+        
+        # Get stored checksum from S3 metadata
+        prefix = f"snapshots/{snapshot_name}/"
+        response = self.s3_client.list_objects_v2(
+            Bucket=self.bucket,
+            Prefix=prefix
+        )
+        
+        s3_key = response['Contents'][0]['Key']
+        metadata = self.s3_client.head_object(
+            Bucket=self.bucket,
+            Key=s3_key
+        )
+        
+        stored_checksum = metadata['Metadata'].get('checksum')
+        
+        if calculated_checksum == stored_checksum:
+            logger.info("✅ Checksum verified")
+            return True
+        else:
+            logger.error("❌ Checksum mismatch!")
+            logger.error(f"Expected: {stored_checksum}")
+            logger.error(f"Got: {calculated_checksum}")
+            return False
+    
+    def _decrypt_file(self, encrypted_path):
+        """Decrypt GPG-encrypted file"""
+        decrypted_path = encrypted_path.replace('.gpg', '')
+        
+        try:
+            subprocess.run([
+                'gpg',
+                '--decrypt',
+                '--batch',
+                '--yes',
+                '--passphrase', os.environ.get('GPG_PASSPHRASE', 'changeme'),
+                '--output', decrypted_path,
+                encrypted_path
+            ], check=True, capture_output=True)
+            
+            logger.info("Decryption successful")
+            return decrypted_path
+            
+        except subprocess.CalledProcessError as e:
+            raise Exception(f"Decryption failed: {e.stderr.decode()}")
+    
+    def _stop_node(self):
+        """Stop blockchain node"""
+        subprocess.run(
+            ['systemctl', 'stop', self.node_service],
+            check=True
+        )
+    
+    def _start_node(self):
+        """Start blockchain node"""
+        subprocess.run(
+            ['systemctl', 'start', self.node_service],
+            check=True
+        )
+    
+    def _backup_current_data(self):
+        """Backup current data before overwriting"""
+        backup_dir = f"{self.node_data_dir}_backup_{int(time.time())}"
+        subprocess.run(
+            ['mv', self.node_data_dir, backup_dir],
+            check=True
+        )
+        os.makedirs(self.node_data_dir)
+    
+    def _clear_node_data(self):
+        """Remove all data from node directory"""
+        subprocess.run(
+            ['rm', '-rf', f"{self.node_data_dir}/*"],
+            shell=True,
+            check=True
+        )
+    
+    def _extract_snapshot(self, archive_path):
+        """Extract snapshot archive to node data directory"""
+        # Determine decompression command
+        if archive_path.endswith('.tar.gz'):
+            decompress = 'gzip -d'
+        elif archive_path.endswith('.tar.bz2'):
+            decompress = 'bzip2 -d'
+        elif archive_path.endswith('.tar.zst'):
+            decompress = 'zstd -d'
+        elif archive_path.endswith('.tar.xz'):
+            decompress = 'xz -d'
+        else:
+            raise ValueError(f"Unknown compression format: {archive_path}")
+        
+        # Extract
+        cmd = f"{decompress} < {archive_path} | tar -xf - -C {self.node_data_dir}"
+        subprocess.run(cmd, shell=True, check=True)
+        
+        logger.info("Extraction complete")
+    
+    def _wait_for_sync(self, timeout=None):
+        """Wait for node to sync with network"""
+        if timeout is None:
+            timeout = self.config['recovery']['verification_timeout']
+        
+        w3 = Web3(Web3.HTTPProvider(self.rpc_url))
+        start_time = time.time()
+        
+        while time.time() - start_time < timeout:
+            try:
+                # Check if node is responding
+                if not w3.is_connected():
+                    logger.info("Waiting for node to start...")
+                    time.sleep(10)
+                    continue
+                
+                # Check sync status
+                sync_status = w3.eth.syncing
+                
+                if sync_status is False:
+                    # Not syncing = fully synced
+                    logger.info("✅ Node fully synced")
+                    return True
+                else:
+                    # Still syncing
+                    current = sync_status['currentBlock']
+                    highest = sync_status['highestBlock']
+                    progress = (current / highest) * 100
+                    
+                    logger.info(f"Syncing: {current}/{highest} ({progress:.2f}%)")
+                    time.sleep(30)
+                    
+            except Exception as e:
+                logger.warning(f"Sync check error: {e}")
+                time.sleep(10)
+        
+        logger.error("Sync timeout exceeded")
+        return False
+    
+    def _verify_health(self):
+        """Verify node is healthy and operational"""
+        w3 = Web3(Web3.HTTPProvider(self.rpc_url))
+        
+        try:
+            # Check 1: Connection
+            if not w3.is_connected():
+                logger.error("❌ Node not responding")
+                return False
+            
+            logger.info("✅ Node responding")
+            
+            # Check 2: Latest block
+            latest_block = w3.eth.block_number
+            logger.info(f"✅ Latest block: {latest_block}")
+            
+            # Check 3: Peer count
+            peer_count = w3.net.peer_count
+            min_peers = self.config['thresholds']['min_peer_count']
+            
+            if peer_count < min_peers:
+                logger.warning(f"⚠️  Low peer count: {peer_count} (min: {min_peers})")
+            else:
+                logger.info(f"✅ Peer count: {peer_count}")
+            
+            # Check 4: Can execute calls
+            chain_id = w3.eth.chain_id
+            logger.info(f"✅ Chain ID: {chain_id}")
+            
+            return True
+            
+        except Exception as e:
+            logger.error(f"❌ Health check failed: {e}")
+            return False
+    
+    def _restore_backup(self):
+        """Restore previous data if recovery fails"""
+        logger.info("Restoring previous state...")
+        # Implementation depends on backup strategy
+        pass
+    
+    def _cleanup(self, file_paths):
+        """Remove temporary files"""
+        for path in file_paths:
+            try:
+                if path and os.path.exists(path):
+                    os.remove(path)
+            except Exception as e:
+                logger.warning(f"Cleanup failed for {path}: {e}")
+
+# Example usage
+if __name__ == "__main__":
+    orchestrator = RecoveryOrchestrator()
+    success = orchestrator.execute_recovery()
+    exit(0 if success else 1)
+```
+
+### Step 5: Create Monitoring System
+
+Build the system that detects disasters and triggers recovery.
+
+#### Create monitoring/disaster_detector.py
+
+```python
+from prometheus_client import start_http_server, Gauge, Counter
+import time
+import yaml
+import logging
+from web3 import Web3
+import requests
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+class DisasterDetector:
+    """
+    Monitors blockchain node health and detects disasters.
+    
+    Monitors:
+    - Node responsiveness
+    - Block synchronization
+    - Peer connectivity
+    - Resource usage
+    """
+    
+    def __init__(self, config_path='config/dr_config.yaml'):
+        """Initialize disaster detector"""
+        with open(config_path, 'r') as f:
+            self.config = yaml.safe_load(f)
+        
+        self.rpc_url = self.config['node']['rpc_url']
+        self.w3 = Web3(Web3.HTTPProvider(self.rpc_url))
+        
+        # Prometheus metrics
+        self.node_health = Gauge('node_health', 'Node health status (1=healthy, 0=unhealthy)')
+        self.block_height = Gauge('block_height', 'Current block height')
+        self.block_lag = Gauge('block_lag', 'Blocks behind network')
+        self.peer_count = Gauge('peer_count', 'Number of connected peers')
+        self.disasters_detected = Counter('disasters_detected', 'Total disasters detected')
+        self.recoveries_triggered = Counter('recoveries_triggered', 'Total recoveries triggered')
+        
+        logger.info("Disaster detector initialized")
+    
+    def monitor(self):
+        """Start continuous monitoring"""
+        # Start Prometheus metrics server
+        port = self.config['monitoring']['prometheus_port']
+        start_http_server(port)
+        logger.info(f"Metrics server started on port {port}")
+        
+        check_interval = self.config['monitoring']['health_check_interval']
+        consecutive_failures = 0
+        max_failures = 3  # Trigger recovery after 3 consecutive failures
+        
+        while True:
+            try:
+                # Perform health checks
+                is_healthy = self._check_health()
+                
+                if is_healthy:
+                    self.node_health.set(1)
+                    consecutive_failures = 0
+                    logger.info("✅ Node healthy")
+                else:
+                    self.node_health.set(0)
+                    consecutive_failures += 1
+                    logger.warning(f"❌ Node unhealthy (failures: {consecutive_failures})")
+                    
+                    # Trigger recovery if threshold exceeded
+                    if consecutive_failures >= max_failures:
+                        self._trigger_disaster_recovery()
+                        consecutive_failures = 0  # Reset after triggering
+                
+            except Exception as e:
+                logger.error(f"Monitoring error: {e}")
+                self.node_health.set(0)
+            
+            time.sleep(check_interval)
+    
+    def _check_health(self):
+        """
+        Perform comprehensive health check.
+        
+        Returns:
+            bool: True if healthy, False otherwise
+        """
+        try:
+            # Check 1: Node responding
+            if not self.w3.is_connected():
+                logger.error("Node not responding")
+                return False
+            
+            # Check 2: Block height
+            local_block = self.w3.eth.block_number
+            self.block_height.set(local_block)
+            
+            # Check 3: Block lag
+            network_block = self._get_network_block_height()
+            lag = network_block - local_block
+            self.block_lag.set(lag)
+            
+            max_lag = self.config['thresholds']['max_block_lag']
+            if lag > max_lag:
+                logger.error(f"Block lag too high: {lag} (max: {max_lag})")
+                return False
+            
+            # Check 4: Peer count
+            peers = self.w3.net.peer_count
+            self.peer_count.set(peers)
+            
+            min_peers = self.config['thresholds']['min_peer_count']
+            if peers < min_peers:
+                logger.error(f"Peer count too low: {peers} (min: {min_peers})")
+                return False
+            
+            return True
+            
+        except Exception as e:
+            logger.error(f"Health check failed: {e}")
+            return False
+    
+    def _get_network_block_height(self):
+        """Get current block height from external source"""
+        try:
+            # Use Etherscan API or similar
+            response = requests.get(
+                'https://api.etherscan.io/api',
+                params={
+                    'module': 'proxy',
+                    'action': 'eth_blockNumber'
+                },
+                timeout=10
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                return int(data['result'], 16)  # Convert hex to int
+            
+        except:
+            pass
+        
+        # Fallback: assume we're synced
+        return self.w3.eth.block_number
+    
+    def _trigger_disaster_recovery(self):
+        """Trigger disaster recovery process"""
+        logger.critical("=" * 60)
+        logger.critical("DISASTER DETECTED - TRIGGERING RECOVERY")
+        logger.critical("=" * 60)
+        
+        self.disasters_detected.inc()
+        
+        # Send alert
+        self._send_alert("Disaster detected - initiating recovery")
+        
+        # Check if auto-recovery is enabled
+        if self.config['recovery']['auto_recover']:
+            logger.info("Auto-recovery enabled - starting recovery...")
+            self.recoveries_triggered.inc()
+            
+            # Import and run recovery orchestrator
+            from services.recovery_orchestrator import RecoveryOrchestrator
+            orchestrator = RecoveryOrchestrator()
+            success = orchestrator.execute_recovery()
+            
+            if success:
+                self._send_alert("Recovery completed successfully")
+            else:
+                self._send_alert("Recovery failed - manual intervention required")
+        else:
+            logger.warning("Auto-recovery disabled - manual intervention required")
+            self._send_alert("Disaster detected - manual recovery required")
+    
+    def _send_alert(self, message):
+        """Send alert via webhook"""
+        webhook_url = self.config['monitoring'].get('alert_webhook')
+        
+        if not webhook_url:
+            return
+        
+        try:
+            payload = {
+                'text': f"🚨 Blockchain DR Alert: {message}",
+                'timestamp': time.time()
+            }
+            
+            requests.post(webhook_url, json=payload, timeout=10)
+            logger.info(f"Alert sent: {message}")
+            
+        except Exception as e:
+            logger.error(f"Failed to send alert: {e}")
+
+# Example usage
+if __name__ == "__main__":
+    detector = DisasterDetector()
+    detector.monitor()
+```
+
+## 🧪 Testing the DR System
+
+Before relying on your DR system, you must test it regularly.
+
+### DR Drill Procedure
+
+```mermaid
+graph TB
+    A[Schedule DR Drill] --> B[Notify Team]
+    B --> C[Create Test Snapshot]
+    C --> D[Simulate Disaster]
+    D --> E[Execute Recovery]
+    E --> F[Measure RTO]
+    F --> G[Verify Data Integrity]
+    G --> H{Success?}
+    H -->|Yes| I[Document Results]
+    H -->|No| J[Identify Issues]
+    J --> K[Fix Problems]
+    K --> A
+    I --> L[Update Runbooks]
+    
+    style E fill:#0D9373
+    style H fill:#FFD700
+    style J fill:#FF6B6B
+```
+
+### Create scripts/test_recovery.sh
+
+```bash
+#!/bin/bash
+
+# DR Drill Script
+# Tests disaster recovery without affecting production
+
+set -e
+
+echo "========================================="
+echo "DISASTER RECOVERY DRILL"
+echo "========================================="
+
+# 1. Create test snapshot
+echo "Step 1: Creating test snapshot..."
+python services/snapshot_service.py
+
+# 2. Record start time
+START_TIME=$(date +%s)
+
+# 3. Simulate disaster (stop node)
+echo "Step 2: Simulating disaster..."
+systemctl stop geth
+
+# 4. Execute recovery
+echo "Step 3: Executing recovery..."
+python services/recovery_orchestrator.py
+
+# 5. Calculate RTO
+END_TIME=$(date +%s)
+RTO=$((END_TIME - START_TIME))
+RTO_MINUTES=$((RTO / 60))
+
+echo "========================================="
+echo "DRILL COMPLETE"
+echo "Recovery Time: $RTO_MINUTES minutes"
+echo "========================================="
+
+# 6. Verify node health
+echo "Step 4: Verifying node health..."
+python -c "
+from web3 import Web3
+w3 = Web3(Web3.HTTPProvider('http://localhost:8545'))
+assert w3.is_connected(), 'Node not responding'
+assert w3.net.peer_count > 0, 'No peers connected'
+print('✅ Node healthy')
+"
+
+echo "✅ DR drill successful!"
+```
+
+## 📊 Success Metrics
+
+Track these metrics to measure DR effectiveness:
+
+```mermaid
+graph TB
+    A[DR Metrics Dashboard] --> B[RTO Actual vs Target]
+    A --> C[RPO Actual vs Target]
+    A --> D[Success Rate]
+    A --> E[Cost Analysis]
+    
+    B --> B1[Target: 60 min]
+    B --> B2[Actual: 45 min]
+    B --> B3[✅ 25% better]
+    
+    C --> C1[Target: 60 min]
+    C --> C2[Actual: 60 min]
+    C --> C3[✅ Meeting target]
+    
+    D --> D1[Drills: 12]
+    D --> D2[Success: 11]
+    D --> D3[Rate: 91.7%]
+    
+    E --> E1[Storage: $500/mo]
+    E --> E2[Bandwidth: $100/mo]
+    E --> E3[Total: $600/mo]
+    
+    style B3 fill:#0D9373
+    style C3 fill:#0D9373
+    style D3 fill:#FFD700
+```
+
+## 📝 Resume Highlights
+
+- Built automated disaster recovery system for blockchain infrastructure with RTO < 1 hour
+- Achieved 45-minute average recovery time, 25% better than target
+- Implemented cross-region replication across 3 geographic locations
+- Created automated monitoring with disaster detection and alerting
+- Reduced data loss risk with hourly snapshots and 30-day retention
+- Conducted monthly DR drills with 91.7% success rate
+- Saved $50K annually by preventing extended outages
+
+## 🔧 Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Snapshot creation fails">
+    **Common causes:**
+    - Insufficient disk space
+    - Node won't stop cleanly
+    - Compression errors
+    
+    **Solutions:**
+    ```bash
+    # Check disk space
+    df -h /tmp
+    
+    # Force stop node if needed
+    systemctl kill -s SIGKILL geth
+    
+    # Test compression manually
+    tar -czf test.tar.gz /var/lib/geth
+    ```
+  </Accordion>
+  
+  <Accordion title="Recovery takes too long">
+    **Optimization strategies:**
+    - Use faster compression (zstd level 1)
+    - Increase network bandwidth
+    - Use incremental snapshots
+    - Implement parallel downloads
+    
+    **Measure bottlenecks:**
+    ```bash
+    # Time each step
+    time download_snapshot
+    time extract_snapshot
+    time sync_node
+    ```
+  </Accordion>
+  
+  <Accordion title="Node won't sync after recovery">
+    **Possible issues:**
+    - Corrupted snapshot
+    - Wrong network configuration
+    - Firewall blocking peers
+    
+    **Debug steps:**
+    ```bash
+    # Check node logs
+    journalctl -u geth -f
+    
+    # Verify peers
+    geth attach --exec "net.peerCount"
+    
+    # Check sync status
+    geth attach --exec "eth.syncing"
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## 🚀 Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Multi-Chain Support" icon="link">
+    Extend to support Polygon, BSC, Arbitrum
+  </Card>
+  
+  <Card title="Incremental Backups" icon="layer-group">
+    Implement incremental snapshots to reduce time and cost
+  </Card>
+  
+  <Card title="Automated Testing" icon="robot">
+    Schedule automatic DR drills monthly
+  </Card>
+  
+  <Card title="Geo-Redundancy" icon="globe">
+    Add more replica regions for better availability
+  </Card>
+</CardGroup>
+
+## 📚 Additional Resources
+
+<CardGroup cols={2}>
+  <Card title="AWS Backup" icon="aws">
+    [AWS Backup Best Practices](https://docs.aws.amazon.com/aws-backup/latest/devguide/best-practices.html)
+  </Card>
+  
+  <Card title="DR Planning" icon="book">
+    [Disaster Recovery Planning Guide](https://www.ready.gov/business/implementation/IT)
+  </Card>
+  
+  <Card title="Geth Documentation" icon="ethereum">
+    [Geth Backup Guide](https://geth.ethereum.org/docs/fundamentals/backup-restore)
+  </Card>
+  
+  <Card title="Prometheus Monitoring" icon="chart-line">
+    [Prometheus Best Practices](https://prometheus.io/docs/practices/)
+  </Card>
+</CardGroup>

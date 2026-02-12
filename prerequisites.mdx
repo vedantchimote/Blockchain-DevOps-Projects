@@ -1,0 +1,218 @@
+---
+title: Prerequisites
+description: 'Tools and knowledge required to build these projects'
+---
+
+# Prerequisites
+
+Before starting these projects, ensure you have the following tools installed and basic knowledge of the core concepts.
+
+## Required Tools
+
+### Development Environment
+
+<AccordionGroup>
+  <Accordion title="Docker & Docker Compose">
+    **Installation:**
+    ```bash
+    # Ubuntu/Debian
+    curl -fsSL https://get.docker.com -o get-docker.sh
+    sh get-docker.sh
+    
+    # Verify installation
+    docker --version
+    docker-compose --version
+    ```
+    
+    **Why needed:** Container orchestration for blockchain nodes and applications
+  </Accordion>
+
+  <Accordion title="Node.js & npm">
+    **Installation:**
+    ```bash
+    # Using nvm (recommended)
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
+    nvm install 18
+    nvm use 18
+    
+    # Verify installation
+    node --version
+    npm --version
+    ```
+    
+    **Why needed:** Smart contract development and blockchain tooling
+  </Accordion>
+
+  <Accordion title="Git">
+    **Installation:**
+    ```bash
+    # Ubuntu/Debian
+    sudo apt-get install git
+    
+    # Verify installation
+    git --version
+    ```
+    
+    **Why needed:** Version control for all projects
+  </Accordion>
+
+  <Accordion title="Kubernetes (kubectl & minikube)">
+    **Installation:**
+    ```bash
+    # kubectl
+    curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+    sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+    
+    # minikube
+    curl -LO https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64
+    sudo install minikube-linux-amd64 /usr/local/bin/minikube
+    
+    # Verify installation
+    kubectl version --client
+    minikube version
+    ```
+    
+    **Why needed:** Container orchestration for production-grade deployments
+  </Accordion>
+
+  <Accordion title="Terraform">
+    **Installation:**
+    ```bash
+    wget -O- https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
+    echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
+    sudo apt update && sudo apt install terraform
+    
+    # Verify installation
+    terraform --version
+    ```
+    
+    **Why needed:** Infrastructure as Code for blockchain infrastructure
+  </Accordion>
+</AccordionGroup>
+
+### Blockchain Tools
+
+<CardGroup cols={2}>
+  <Card title="Hardhat" icon="hammer">
+    ```bash
+    npm install --global hardhat
+    ```
+    Ethereum development environment
+  </Card>
+  
+  <Card title="Truffle" icon="cube">
+    ```bash
+    npm install --global truffle
+    ```
+    Smart contract development framework
+  </Card>
+  
+  <Card title="Ganache" icon="network-wired">
+    ```bash
+    npm install --global ganache
+    ```
+    Local blockchain for testing
+  </Card>
+  
+  <Card title="Web3.js" icon="code">
+    ```bash
+    npm install web3
+    ```
+    Ethereum JavaScript API
+  </Card>
+</CardGroup>
+
+## Required Knowledge
+
+### DevOps Fundamentals
+
+<Steps>
+  <Step title="Linux Command Line">
+    Basic navigation, file operations, permissions, and shell scripting
+  </Step>
+  
+  <Step title="Version Control (Git)">
+    Branching, merging, pull requests, and Git workflows
+  </Step>
+  
+  <Step title="Containerization">
+    Docker concepts, Dockerfile creation, and container networking
+  </Step>
+  
+  <Step title="CI/CD Concepts">
+    Build pipelines, automated testing, and deployment strategies
+  </Step>
+</Steps>
+
+### Blockchain Basics
+
+<Warning>
+You don't need to be a blockchain expert, but understanding these concepts will help:
+</Warning>
+
+- **Blockchain fundamentals**: Blocks, transactions, consensus mechanisms
+- **Smart contracts**: Self-executing code on blockchain
+- **Ethereum basics**: Accounts, gas, EVM
+- **Web3 concepts**: Wallets, dApps, decentralization
+
+## Optional but Recommended
+
+<CardGroup cols={3}>
+  <Card title="Python" icon="python">
+    For scripting and automation
+  </Card>
+  
+  <Card title="Go" icon="golang">
+    For Hyperledger and custom tools
+  </Card>
+  
+  <Card title="Ansible" icon="server">
+    For configuration management
+  </Card>
+  
+  <Card title="Prometheus" icon="chart-line">
+    For monitoring and alerting
+  </Card>
+  
+  <Card title="Grafana" icon="dashboard">
+    For visualization dashboards
+  </Card>
+  
+  <Card title="Jenkins" icon="gears">
+    For CI/CD pipelines
+  </Card>
+</CardGroup>
+
+## Cloud Accounts (Free Tier)
+
+For deploying projects, you may need:
+
+- **AWS Free Tier**: EC2, S3, CloudWatch
+- **Google Cloud Free Tier**: GKE, Cloud Storage
+- **Azure Free Tier**: AKS, Storage
+- **Infura Account**: Ethereum node access (free tier available)
+- **Alchemy Account**: Blockchain API access (free tier available)
+
+## Verification Checklist
+
+Before proceeding, verify your setup:
+
+<Check>Docker is installed and running</Check>
+<Check>Node.js and npm are working</Check>
+<Check>Git is configured with your credentials</Check>
+<Check>kubectl can connect to a cluster (minikube)</Check>
+<Check>You can create and compile a simple smart contract</Check>
+
+## Next Steps
+
+Once your environment is ready, explore the projects:
+
+<CardGroup cols={2}>
+  <Card title="Start with CI/CD" icon="rocket" href="/projects/blockchain-ci-cd-pipeline">
+    Build a blockchain CI/CD pipeline
+  </Card>
+  
+  <Card title="Explore All Projects" icon="list" href="/introduction">
+    View all 10 projects
+  </Card>
+</CardGroup>
