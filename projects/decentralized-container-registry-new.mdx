@@ -1,0 +1,336 @@
+---
+title: 'Project 4: Decentralized Container Registry'
+description: 'Build an IPFS-based Docker registry with blockchain verification'
+---
+
+# Decentralized Container Registry
+
+Learn how to build a decentralized alternative to Docker Hub using IPFS for storage and blockchain for verification. This project teaches you how to create a censorship-resistant, trustless container registry with cryptographic integrity guarantees.
+
+## 🎯 What You'll Learn
+
+By the end of this project, you'll understand:
+- What container registries are and how they work
+- How IPFS provides decentralized storage
+- How blockchain ensures image integrity and access control
+- How to integrate Docker with decentralized systems
+- How to implement role-based access control on-chain
+- How to build CLI tools for DevOps workflows
+
+<Note>
+**Estimated Time**: 4-5 hours  
+**Difficulty**: Intermediate  
+**Prerequisites**: Docker basics, understanding of IPFS and smart contracts, Node.js knowledge
+</Note>
+
+## 📖 Understanding the Concepts
+
+### What is a Container Registry?
+
+A container registry is a storage and distribution system for Docker images. Think of it as an app store for containers:
+
+```mermaid
+graph TB
+    subgraph Traditional["Traditional Registry (Docker Hub) ❌"]
+        T1[Centralized Server]
+        T2[Single Point of Failure]
+        T3[Can Censor Images]
+        T4[Trust Required]
+        T5[Vendor Lock-in]
+    end
+    
+    subgraph Decentralized["Decentralized Registry ✅"]
+        D1[Distributed Storage]
+        D2[No Single Point of Failure]
+        D3[Censorship Resistant]
+        D4[Trustless Verification]
+        D5[Open Protocol]
+    end
+    
+    T1 --> T2 --> T3 --> T4 --> T5
+    D1 --> D2 --> D3 --> D4 --> D5
+    
+    style Traditional fill:#FFEBEE,opacity:0.5
+    style Decentralized fill:#E8F5E9,opacity:0.5
+```
+
+**Traditional Registry (Docker Hub):**
+- Centralized servers
+- Can go down or be blocked
+- Company controls access
+- Must trust the provider
+- Vendor lock-in
+
+**Decentralized Registry:**
+- Distributed across IPFS network
+- No single point of failure
+- Cannot be censored
+- Cryptographically verified
+- Open and permissionless
+
+### Why Decentralize Container Registries?
+
+```mermaid
+mindmap
+  root((Why<br/>Decentralize?))
+    Censorship Resistance
+      No central authority
+      Cannot be blocked
+      Always available
+      Geographic freedom
+    Trust
+      Cryptographic verification
+      Immutable history
+      Transparent access
+      No tampering
+    Availability
+      Distributed storage
+      No downtime
+      Geographic redundancy
+      Peer-to-peer
+    Cost
+      No hosting fees
+      Pay only for blockchain
+      Community storage
+      Efficient bandwidth
+```
+
+**Real-world problems solved:**
+- **Docker Hub rate limits**: No more pull limits
+- **Censorship**: Images can't be removed arbitrarily
+- **Trust**: Verify image integrity cryptographically
+- **Availability**: No single point of failure
+- **Cost**: Reduce dependency on paid registries
+
+### How Docker Images Work
+
+Before building our registry, let's understand what we're storing:
+
+```mermaid
+graph TB
+    A[Docker Image] --> B[Layers]
+    
+    B --> C[Layer 1: Base OS<br/>Ubuntu 22.04]
+    B --> D[Layer 2: Dependencies<br/>Node.js, npm]
+    B --> E[Layer 3: App Code<br/>Your application]
+    B --> F[Layer 4: Config<br/>Environment vars]
+    
+    G[Image Manifest] --> H[Layer Hashes]
+    G --> I[Config]
+    G --> J[Metadata]
+    
+    H --> C
+    H --> D
+    H --> E
+    H --> F
+    
+    style A fill:#0D9373
+    style G fill:#4ECDC4
+```
+
+**Docker image structure:**
+- **Layers**: Read-only filesystem changes
+- **Manifest**: JSON describing the image
+- **Config**: Runtime configuration
+- **Each layer**: Has a unique hash (SHA256)
+
+**Example manifest:**
+```json
+{
+  "schemaVersion": 2,
+  "config": {
+    "digest": "sha256:abc123...",
+    "size": 1234
+  },
+  "layers": [
+    {
+      "digest": "sha256:def456...",
+      "size": 50000000
+    }
+  ]
+}
+```
+
+## 🏗️ Project Architecture
+
+Let's understand what we're building:
+
+### High-Level Overview
+
+```mermaid
+graph TB
+    A[👨‍💻 Developer] --> B[🔧 CLI Tool]
+    B --> C{Operation?}
+    
+    C -->|Push| D[1️⃣ Export Image]
+    D --> E[2️⃣ Upload to IPFS]
+    E --> F[3️⃣ Get IPFS Hash]
+    F --> G[4️⃣ Register on Blockchain]
+    G --> H[Smart Contract]
+    
+    C -->|Pull| I[1️⃣ Query Blockchain]
+    I --> H
+    H --> J[2️⃣ Get IPFS Hash]
+    J --> K[3️⃣ Download from IPFS]
+    K --> L[4️⃣ Verify Integrity]
+    L --> M[5️⃣ Load into Docker]
+    
+    H --> N[📝 Access Control]
+    H --> O[📊 Metadata]
+    H --> P[🔄 Version History]
+    
+    style E fill:#0D9373
+    style H fill:#4ECDC4
+    style L fill:#FFD700
+```
+
+### Complete Push/Pull Flow
+
+```mermaid
+sequenceDiagram
+    participant Dev as Developer
+    participant CLI as CLI Tool
+    participant Docker as Docker Daemon
+    participant IPFS as IPFS Network
+    participant BC as Blockchain
+    participant Nodes as IPFS Nodes
+    
+    Note over Dev,Nodes: PUSH Operation
+    
+    Dev->>CLI: dreg push myapp:v1.0
+    CLI->>Docker: Export image to tar
+    Docker->>Docker: Package all layers
+    Docker-->>CLI: myapp_v1.0.tar (500MB)
+    
+    CLI->>CLI: Calculate SHA256 hash
+    Note over CLI: Hash: 0xabc123...
+    
+    CLI->>IPFS: Upload tar file
+    IPFS->>Nodes: Distribute chunks
+    Nodes-->>IPFS: Stored
+    IPFS-->>CLI: IPFS CID: QmXxx...
+    
+    CLI->>BC: pushImage(name, tag, CID, hash)
+    BC->>BC: Verify access
+    BC->>BC: Store metadata
+    BC-->>CLI: Transaction confirmed
+    
+    CLI-->>Dev: ✅ Push complete!
+    
+    Note over Dev,Nodes: PULL Operation
+    
+    Dev->>CLI: dreg pull myapp:v1.0
+    CLI->>BC: getImage(myapp, v1.0)
+    BC->>BC: Check access
+    BC-->>CLI: CID: QmXxx, Hash: 0xabc123
+    
+    CLI->>IPFS: Download QmXxx
+    IPFS->>Nodes: Fetch chunks
+    Nodes-->>IPFS: Data chunks
+    IPFS-->>CLI: myapp_v1.0.tar
+    
+    CLI->>CLI: Calculate SHA256
+    CLI->>CLI: Compare with blockchain hash
+    
+    alt Hash matches
+        CLI->>Docker: Load image
+        Docker-->>CLI: Image loaded
+        CLI-->>Dev: ✅ Pull complete!
+    else Hash mismatch
+        CLI-->>Dev: ❌ Integrity check failed!
+    end
+```
+
+
+
+### Detailed Component Breakdown
+
+<Tabs>
+  <Tab title="IPFS Storage">
+    **What it is:**
+    InterPlanetary File System - distributed file storage
+    
+    **How it works:**
+    - Content-addressed (hash = address)
+    - Distributed across nodes
+    - Peer-to-peer retrieval
+    - Permanent storage (when pinned)
+    
+    **Think of it like:**
+    BitTorrent for files, but with permanent addresses
+    
+    ```mermaid
+    graph TB
+        A[Docker Image<br/>500MB] --> B[IPFS Add]
+        B --> C[Split into Chunks]
+        C --> D[Chunk 1<br/>256KB]
+        C --> E[Chunk 2<br/>256KB]
+        C --> F[Chunk N<br/>256KB]
+        
+        D --> G[Node 1]
+        E --> H[Node 2]
+        F --> I[Node 3]
+        
+        J[Content ID<br/>QmXxx...] --> K[Points to all chunks]
+        
+        style B fill:#0D9373
+        style J fill:#4ECDC4
+    ```
+    
+    **Benefits:**
+    - No single server
+    - Fast retrieval (parallel downloads)
+    - Deduplication (same content = same hash)
+    - Censorship resistant
+  </Tab>
+  
+  <Tab title="Smart Contract">
+    **What it does:**
+    Manages metadata and access control
+    
+    **Stores:**
+    - Image name and tag
+    - IPFS content ID (CID)
+    - SHA256 hash for verification
+    - Publisher address
+    - Timestamp
+    - Access permissions
+    
+    **Does NOT store:**
+    - Actual image data (too expensive!)
+    - Image layers
+    - Binary content
+    
+    ```mermaid
+    graph TB
+        A[Smart Contract] --> B[Metadata]
+        A --> C[Access Control]
+        A --> D[Version History]
+        
+        B --> B1[Image: myapp:v1.0]
+        B --> B2[IPFS: QmXxx...]
+        B --> B3[Hash: 0xabc...]
+        B --> B4[Publisher: 0x123...]
+        
+        C --> C1[Owner: alice.eth]
+        C --> C2[Collaborators]
+        C --> C3[Public/Private]
+        
+        D --> D1[v1.0 → QmXxx]
+        D --> D2[v1.1 → QmYyy]
+        D --> D3[v2.0 → QmZzz]
+        
+        style A fill:#0D9373
+    ```
+  </Tab>
+  
+  <Tab title="CLI Tool">
+    **What it does:**
+    Provides Docker-like interface
+    
+    **Commands:**
+    - `dreg push <image>:<tag>` - Upload image
+    - `dreg pull <image>:<tag>` - Download image
+    - `dreg create <repo>` - Create repository
+    - `dreg tags <repo>` - List versions
+    - `dreg grant <repo> <user>` - Grant 

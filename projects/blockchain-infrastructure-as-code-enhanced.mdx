@@ -1,0 +1,940 @@
+---
+title: 'Project 7: Blockchain Infrastructure as Code'
+description: 'Build automated, reproducible blockchain infrastructure with Terraform'
+---
+
+# Blockchain Infrastructure as Code
+
+Learn how to build professional blockchain infrastructure using Infrastructure as Code (IaC) principles with Terraform and Ansible. This project teaches you how to automate the deployment and management of blockchain nodes across multiple cloud providers.
+
+## 🎯 What You'll Learn
+
+By the end of this project, you'll understand:
+- What Infrastructure as Code is and why it's essential
+- How to use Terraform to provision cloud resources
+- How to configure blockchain nodes with Ansible
+- How to create reusable infrastructure modules
+- How to implement multi-region high availability
+- How to manage infrastructure lifecycle and updates
+
+<Note>
+**Estimated Time**: 5-6 hours  
+**Difficulty**: Intermediate to Advanced  
+**Prerequisites**: Basic cloud knowledge, understanding of blockchain nodes, command line proficiency
+</Note>
+
+## 📖 Understanding the Concepts
+
+### What is Infrastructure as Code?
+
+Infrastructure as Code (IaC) means managing infrastructure through code instead of manual processes:
+
+```mermaid
+graph TB
+    subgraph Manual["Manual Infrastructure ❌"]
+        M1[Click in Console]
+        M2[Configure Settings]
+        M3[Repeat for Each Server]
+        M4[Document Steps]
+        M5[Hope You Remember]
+    end
+    
+    subgraph IaC["Infrastructure as Code ✅"]
+        I1[Write Code Once]
+        I2[Version Control]
+        I3[Automated Deployment]
+        I4[Reproducible]
+        I5[Self-Documenting]
+    end
+    
+    M1 --> M2 --> M3 --> M4 --> M5
+    I1 --> I2 --> I3 --> I4 --> I5
+    
+    style Manual fill:#FFEBEE,opacity:0.5
+    style IaC fill:#E8F5E9,opacity:0.5
+```
+
+**Without IaC (Manual):**
+- Click through cloud console
+- Easy to make mistakes
+- Hard to replicate
+- No version history
+- Takes hours
+- Inconsistent environments
+
+**With IaC (Automated):**
+- Write code once
+- Consistent deployments
+- Version controlled
+- Easy to replicate
+- Takes minutes
+- Identical environments
+
+### Why IaC for Blockchain?
+
+Blockchain infrastructure has unique requirements:
+
+```mermaid
+mindmap
+  root((Blockchain<br/>Infrastructure))
+    Complexity
+      Multiple networks
+      Different node types
+      Complex networking
+      Storage requirements
+    Scale
+      Multiple regions
+      High availability
+      Load balancing
+      Auto-scaling
+    Consistency
+      Identical configs
+      Reproducible
+      Testable
+      Auditable
+    Cost
+      Expensive resources
+      Optimize usage
+      Track spending
+      Right-sizing
+```
+
+**Challenges:**
+- **Size**: Nodes require 500GB-2TB storage
+- **Networking**: Complex P2P and RPC configurations
+- **Diversity**: Ethereum, Polygon, BSC, etc.
+- **Updates**: Frequent software updates
+- **Cost**: Running 24/7 is expensive
+
+**IaC Solutions:**
+- Automate complex setups
+- Ensure consistency across nodes
+- Easy to replicate for testing
+- Version control all changes
+- Cost optimization through code
+
+### IaC Principles
+
+```mermaid
+graph TB
+    A[IaC Principles] --> B[Declarative]
+    A --> C[Idempotent]
+    A --> D[Version Controlled]
+    A --> E[Modular]
+    
+    B --> B1[Describe desired state]
+    B --> B2[Tool figures out how]
+    B --> B3[Not step-by-step]
+    
+    C --> C1[Run multiple times]
+    C --> C2[Same result]
+    C --> C3[Safe to re-apply]
+    
+    D --> D1[Git repository]
+    D --> D2[Track changes]
+    D --> D3[Rollback capability]
+    
+    E --> E1[Reusable components]
+    E --> E2[DRY principle]
+    E --> E3[Easy to maintain]
+    
+    style A fill:#0D9373
+```
+
+<Tabs>
+  <Tab title="Declarative">
+    **What it means:**
+    You describe WHAT you want, not HOW to do it.
+    
+    **Example:**
+    ```hcl
+    # Declarative (Terraform)
+    resource "aws_instance" "node" {
+      instance_type = "t3.large"
+      ami           = "ami-12345"
+    }
+    
+    # Terraform figures out:
+    # - Check if instance exists
+    # - Create if missing
+    # - Update if different
+    # - Delete if not needed
+    ```
+    
+    **vs Imperative:**
+    ```bash
+    # Imperative (Manual)
+    aws ec2 run-instances --instance-type t3.large
+    aws ec2 wait instance-running
+    aws ec2 create-tags --tags Name=node
+    ```
+  </Tab>
+  
+  <Tab title="Idempotent">
+    **What it means:**
+    Running the same code multiple times produces the same result.
+    
+    **Example:**
+    ```
+    First run:  Creates 1 server
+    Second run: Sees server exists, does nothing
+    Third run:  Still does nothing
+    
+    Result: Always 1 server (not 3!)
+    ```
+    
+    **Why it matters:**
+    - Safe to re-run
+    - No duplicate resources
+    - Predictable outcomes
+    - Easy to fix drift
+    
+    ```mermaid
+    graph LR
+        A[Run IaC] --> B{Resource Exists?}
+        B -->|No| C[Create]
+        B -->|Yes| D{Matches Config?}
+        D -->|Yes| E[No Change]
+        D -->|No| F[Update]
+        
+        style E fill:#0D9373
+        style C fill:#4ECDC4
+        style F fill:#FFD700
+    ```
+  </Tab>
+  
+  <Tab title="Version Controlled">
+    **What it means:**
+    Infrastructure code lives in Git like application code.
+    
+    **Benefits:**
+    - Track all changes
+    - See who changed what
+    - Rollback to previous versions
+    - Code review infrastructure changes
+    - Audit trail for compliance
+    
+    **Example workflow:**
+    ```bash
+    # Make changes
+    git checkout -b add-monitoring
+    vim terraform/monitoring.tf
+    
+    # Review changes
+    terraform plan
+    
+    # Commit
+    git add .
+    git commit -m "Add Prometheus monitoring"
+    
+    # Review
+    git push origin add-monitoring
+    # Create pull request
+    
+    # Deploy
+    terraform apply
+    ```
+  </Tab>
+  
+  <Tab title="Modular">
+    **What it means:**
+    Break infrastructure into reusable components.
+    
+    **Example:**
+    ```
+    modules/
+    ├── ethereum-node/    # Reusable Ethereum node
+    ├── ipfs-node/        # Reusable IPFS node
+    ├── monitoring/       # Reusable monitoring
+    └── networking/       # Reusable VPC setup
+    
+    Use modules:
+    - Dev environment: 1 node
+    - Staging: 3 nodes
+    - Production: 10 nodes
+    
+    Same module, different scale!
+    ```
+    
+    **Benefits:**
+    - Write once, use many times
+    - Consistent configurations
+    - Easy to maintain
+    - Testable components
+  </Tab>
+</Tabs>
+
+## 🏗️ Project Architecture
+
+Let's understand what we're building:
+
+### High-Level Overview
+
+```mermaid
+graph TB
+    A[👨‍💻 Developer] --> B[📝 Write Terraform Code]
+    B --> C[🔍 terraform plan]
+    C --> D{Review Changes}
+    
+    D -->|Approve| E[🚀 terraform apply]
+    D -->|Reject| B
+    
+    E --> F[☁️ Cloud Provider API]
+    
+    F --> G[🌐 VPC/Network]
+    G --> H[🖥️ Ethereum Nodes]
+    G --> I[📦 IPFS Nodes]
+    G --> J[⚖️ Load Balancer]
+    
+    H --> K[📊 Monitoring]
+    I --> K
+    J --> K
+    
+    K --> L[📈 Prometheus]
+    K --> M[📊 Grafana]
+    
+    N[🤖 Ansible] --> H
+    N --> I
+    
+    style B fill:#0D9373
+    style E fill:#4ECDC4
+    style F fill:#FFD700
+```
+
+### Complete Infrastructure Stack
+
+```mermaid
+graph TB
+    subgraph Cloud["Cloud Provider (AWS/GCP/Azure)"]
+        subgraph Region1["Region: US-East"]
+            subgraph VPC1["VPC: 10.0.0.0/16"]
+                subgraph Public1["Public Subnet"]
+                    LB1[Load Balancer]
+                    NAT1[NAT Gateway]
+                end
+                
+                subgraph Private1["Private Subnet"]
+                    ETH1[Ethereum Node 1]
+                    ETH2[Ethereum Node 2]
+                    IPFS1[IPFS Node 1]
+                end
+                
+                subgraph Monitoring1["Monitoring"]
+                    PROM1[Prometheus]
+                    GRAF1[Grafana]
+                end
+            end
+        end
+        
+        subgraph Region2["Region: EU-West"]
+            subgraph VPC2["VPC: 10.1.0.0/16"]
+                subgraph Public2["Public Subnet"]
+                    LB2[Load Balancer]
+                    NAT2[NAT Gateway]
+                end
+                
+                subgraph Private2["Private Subnet"]
+                    ETH3[Ethereum Node 3]
+                    ETH4[Ethereum Node 4]
+                    IPFS2[IPFS Node 2]
+                end
+            end
+        end
+    end
+    
+    LB1 --> ETH1
+    LB1 --> ETH2
+    LB2 --> ETH3
+    LB2 --> ETH4
+    
+    style Cloud fill:#E3F2FD,opacity:0.3
+    style VPC1 fill:#FFF9C4,opacity:0.3
+    style VPC2 fill:#FFF9C4,opacity:0.3
+```
+
+
+
+### Detailed Component Breakdown
+
+<Tabs>
+  <Tab title="Terraform (Provisioning)">
+    **What it does:**
+    Creates and manages cloud resources
+    
+    **Responsibilities:**
+    - Create VPCs and networks
+    - Launch EC2/Compute instances
+    - Configure security groups
+    - Set up load balancers
+    - Manage storage volumes
+    - Create IAM roles
+    
+    **Think of it like:**
+    The architect that builds the building structure
+    
+    ```mermaid
+    graph LR
+        A[Terraform Code] --> B[terraform plan]
+        B --> C[Show Changes]
+        C --> D[terraform apply]
+        D --> E[Cloud API Calls]
+        E --> F[Resources Created]
+        
+        style D fill:#0D9373
+    ```
+    
+    **Example:**
+    ```hcl
+    resource "aws_instance" "ethereum" {
+      ami           = "ami-12345"
+      instance_type = "t3.xlarge"
+      
+      # Terraform handles:
+      # - API authentication
+      # - Resource creation
+      # - State tracking
+      # - Dependency ordering
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Ansible (Configuration)">
+    **What it does:**
+    Configures software on provisioned servers
+    
+    **Responsibilities:**
+    - Install blockchain software
+    - Configure node settings
+    - Set up systemd services
+    - Install monitoring agents
+    - Manage configuration files
+    - Handle updates
+    
+    **Think of it like:**
+    The interior designer that furnishes the building
+    
+    ```mermaid
+    graph LR
+        A[Ansible Playbook] --> B[SSH to Server]
+        B --> C[Install Packages]
+        C --> D[Configure Services]
+        D --> E[Start Services]
+        E --> F[Verify Health]
+        
+        style E fill:#0D9373
+    ```
+    
+    **Example:**
+    ```yaml
+    - name: Install Geth
+      apt:
+        name: geth
+        state: present
+    
+    - name: Start Geth service
+      systemd:
+        name: geth
+        state: started
+    ```
+  </Tab>
+  
+  <Tab title="Networking Layer">
+    **What it does:**
+    Provides secure, isolated network infrastructure
+    
+    **Components:**
+    - **VPC**: Virtual Private Cloud (isolated network)
+    - **Subnets**: Public (internet-facing) and Private (internal)
+    - **Security Groups**: Firewall rules
+    - **NAT Gateway**: Allows private instances to access internet
+    - **Load Balancer**: Distributes traffic
+    
+    ```mermaid
+    graph TB
+        A[Internet] --> B[Load Balancer<br/>Public Subnet]
+        B --> C[NAT Gateway]
+        
+        C --> D[Ethereum Node 1<br/>Private Subnet]
+        C --> E[Ethereum Node 2<br/>Private Subnet]
+        
+        D --> F[Blockchain Network]
+        E --> F
+        
+        G[Security Group] -.->|Allows| B
+        G -.->|Blocks| D
+        G -.->|Blocks| E
+        
+        style B fill:#0D9373
+        style D fill:#4ECDC4
+        style E fill:#4ECDC4
+    ```
+    
+    **Security benefits:**
+    - Nodes not directly exposed to internet
+    - Only load balancer is public
+    - Fine-grained access control
+    - DDoS protection
+  </Tab>
+  
+  <Tab title="Storage Layer">
+    **What it does:**
+    Provides persistent storage for blockchain data
+    
+    **Requirements:**
+    - **Size**: 500GB - 2TB per node
+    - **Performance**: High IOPS for state database
+    - **Durability**: Snapshots and backups
+    - **Type**: SSD (NVMe preferred)
+    
+    **Storage options:**
+    ```mermaid
+    graph TB
+        A[Storage Types] --> B[EBS gp3<br/>General Purpose]
+        A --> C[EBS io2<br/>High Performance]
+        A --> D[Instance Store<br/>Temporary]
+        
+        B --> B1[3,000 IOPS baseline]
+        B --> B2[Cost: $0.08/GB/month]
+        B --> B3[✅ Recommended]
+        
+        C --> C1[64,000 IOPS max]
+        C --> C2[Cost: $0.125/GB/month]
+        C --> C3[For validators]
+        
+        D --> D1[Very fast]
+        D --> D2[Lost on stop]
+        D --> D3[❌ Not for blockchain]
+        
+        style B3 fill:#0D9373
+        style D3 fill:#FF6B6B
+    ```
+  </Tab>
+</Tabs>
+
+## 🔧 Understanding Terraform
+
+Before we build, let's understand how Terraform works:
+
+### Terraform Workflow
+
+```mermaid
+sequenceDiagram
+    participant Dev as Developer
+    participant TF as Terraform
+    participant State as State File
+    participant Cloud as Cloud Provider
+    
+    Dev->>TF: 1. terraform init
+    TF->>TF: Download providers
+    TF-->>Dev: Ready
+    
+    Dev->>TF: 2. terraform plan
+    TF->>State: Read current state
+    TF->>Cloud: Query existing resources
+    TF->>TF: Calculate diff
+    TF-->>Dev: Show changes
+    
+    Dev->>TF: 3. terraform apply
+    TF->>Cloud: Create/Update/Delete resources
+    Cloud-->>TF: Confirm changes
+    TF->>State: Update state
+    TF-->>Dev: Complete
+```
+
+### Terraform State
+
+**What is state?**
+Terraform tracks what it created in a "state file":
+
+```mermaid
+graph TB
+    A[Terraform State] --> B[What Resources Exist]
+    A --> C[Resource Attributes]
+    A --> D[Dependencies]
+    
+    B --> B1[server-1: i-abc123]
+    B --> B2[vpc-1: vpc-xyz789]
+    
+    C --> C1[IP addresses]
+    C --> C2[Resource IDs]
+    C --> C3[Metadata]
+    
+    D --> D1[server-1 depends on vpc-1]
+    D --> D2[lb-1 depends on server-1]
+    
+    style A fill:#0D9373
+```
+
+**Why state matters:**
+- Tracks what Terraform manages
+- Maps config to real resources
+- Stores metadata
+- Enables collaboration
+- Performance optimization
+
+**State storage options:**
+
+<Tabs>
+  <Tab title="Local (Default)">
+    ```hcl
+    # State stored in terraform.tfstate file
+    # In current directory
+    ```
+    
+    **Pros:**
+    - Simple
+    - No setup needed
+    
+    **Cons:**
+    - Not shared with team
+    - No locking
+    - Easy to lose
+    - ❌ Don't use for production
+  </Tab>
+  
+  <Tab title="S3 Backend (Recommended)">
+    ```hcl
+    terraform {
+      backend "s3" {
+        bucket         = "my-terraform-state"
+        key            = "blockchain/terraform.tfstate"
+        region         = "us-east-1"
+        encrypt        = true
+        dynamodb_table = "terraform-locks"
+      }
+    }
+    ```
+    
+    **Pros:**
+    - Shared with team
+    - Encrypted
+    - Versioned
+    - Locking (prevents conflicts)
+    - ✅ Production-ready
+  </Tab>
+  
+  <Tab title="Terraform Cloud">
+    ```hcl
+    terraform {
+      cloud {
+        organization = "my-org"
+        workspaces {
+          name = "blockchain-infra"
+        }
+      }
+    }
+    ```
+    
+    **Pros:**
+    - Managed service
+    - Built-in CI/CD
+    - Access control
+    - Audit logs
+    - Free tier available
+  </Tab>
+</Tabs>
+
+### Terraform Resources vs Data Sources
+
+```mermaid
+graph TB
+    A[Terraform Concepts] --> B[Resources]
+    A --> C[Data Sources]
+    
+    B --> B1[Things Terraform Creates]
+    B --> B2[Managed by Terraform]
+    B --> B3[Can be modified]
+    
+    C --> C1[Things that Already Exist]
+    C --> C2[Read-only]
+    C --> C3[Query information]
+    
+    B --> B4["resource 'aws_instance'"]
+    C --> C4["data 'aws_ami'"]
+    
+    style B fill:#0D9373
+    style C fill:#4ECDC4
+```
+
+**Example:**
+```hcl
+# Data Source: Query existing AMI
+data "aws_ami" "ubuntu" {
+  most_recent = true
+  owners      = ["099720109477"]
+  
+  filter {
+    name   = "name"
+    values = ["ubuntu/images/hvm-ssd/ubuntu-22.04-*"]
+  }
+}
+
+# Resource: Create new instance
+resource "aws_instance" "node" {
+  ami           = data.aws_ami.ubuntu.id  # Use queried AMI
+  instance_type = "t3.large"
+}
+```
+
+## 📦 Understanding Modules
+
+Modules are reusable Terraform components:
+
+### Module Structure
+
+```mermaid
+graph TB
+    A[Module] --> B[Inputs<br/>variables.tf]
+    A --> C[Logic<br/>main.tf]
+    A --> D[Outputs<br/>outputs.tf]
+    
+    B --> B1[Configuration options]
+    B --> B2[Customization]
+    
+    C --> C1[Resource definitions]
+    C --> C2[Business logic]
+    
+    D --> D1[Return values]
+    D --> D2[Used by other modules]
+    
+    style A fill:#0D9373
+```
+
+**Example module:**
+```
+modules/ethereum-node/
+├── main.tf         # Resources
+├── variables.tf    # Inputs
+├── outputs.tf      # Outputs
+└── README.md       # Documentation
+```
+
+**Using a module:**
+```hcl
+module "ethereum_mainnet" {
+  source = "./modules/ethereum-node"
+  
+  # Inputs
+  network       = "mainnet"
+  instance_type = "t3.xlarge"
+  disk_size     = 1000
+  
+  # Module creates resources
+  # and returns outputs
+}
+
+# Access outputs
+output "node_ip" {
+  value = module.ethereum_mainnet.public_ip
+}
+```
+
+### Module Benefits
+
+```mermaid
+mindmap
+  root((Module<br/>Benefits))
+    Reusability
+      Write once
+      Use many times
+      Different configs
+    Consistency
+      Same setup
+      Tested
+      Reliable
+    Maintainability
+      Update in one place
+      Propagates everywhere
+      Easy to fix bugs
+    Abstraction
+      Hide complexity
+      Simple interface
+      Easy to use
+```
+
+## 🎯 Project Goals
+
+By building this project, you will:
+
+<Steps>
+  <Step title="Master IaC Principles">
+    Learn declarative, idempotent, version-controlled infrastructure
+  </Step>
+  
+  <Step title="Build Reusable Modules">
+    Create Terraform modules for blockchain nodes
+  </Step>
+  
+  <Step title="Implement Multi-Region HA">
+    Deploy across multiple regions for high availability
+  </Step>
+  
+  <Step title="Automate Configuration">
+    Use Ansible to configure blockchain software
+  </Step>
+  
+  <Step title="Manage Infrastructure Lifecycle">
+    Handle updates, scaling, and teardown
+  </Step>
+</Steps>
+
+## 📚 Key Concepts Summary
+
+Before we start implementing, let's recap:
+
+<CardGroup cols={2}>
+  <Card title="IaC" icon="code">
+    Managing infrastructure through code, not manual processes
+  </Card>
+  
+  <Card title="Terraform" icon="layer-group">
+    Tool for provisioning cloud resources declaratively
+  </Card>
+  
+  <Card title="Ansible" icon="gears">
+    Tool for configuring software on servers
+  </Card>
+  
+  <Card title="Modules" icon="cube">
+    Reusable infrastructure components
+  </Card>
+  
+  <Card title="State" icon="database">
+    Terraform's record of managed resources
+  </Card>
+  
+  <Card title="Idempotent" icon="rotate">
+    Safe to run multiple times with same result
+  </Card>
+  
+  <Card title="Declarative" icon="file-code">
+    Describe what you want, not how to do it
+  </Card>
+  
+  <Card title="Version Control" icon="code-branch">
+    Track all infrastructure changes in Git
+  </Card>
+</CardGroup>
+
+## 🚀 Ready to Build?
+
+Now that you understand the concepts, let's build the infrastructure! The next sections will guide you through:
+
+1. Setting up Terraform and Ansible
+2. Creating VPC and networking
+3. Building Ethereum node module
+4. Deploying IPFS nodes
+5. Setting up monitoring
+6. Managing multiple environments
+
+<Note>
+**Pro Tip**: Start small with a single node, then expand to multi-region HA. It's easier to learn incrementally!
+</Note>
+
+## 📖 Additional Resources
+
+Before starting implementation:
+
+<CardGroup cols={2}>
+  <Card title="Terraform Docs" icon="book">
+    [Official Terraform Documentation](https://www.terraform.io/docs)
+  </Card>
+  
+  <Card title="Ansible Guide" icon="book">
+    [Ansible Documentation](https://docs.ansible.com/)
+  </Card>
+  
+  <Card title="AWS Well-Architected" icon="aws">
+    [AWS Architecture Best Practices](https://aws.amazon.com/architecture/well-architected/)
+  </Card>
+  
+  <Card title="Blockchain Nodes" icon="server">
+    [Running Ethereum Nodes](https://ethereum.org/en/developers/docs/nodes-and-clients/run-a-node/)
+  </Card>
+</CardGroup>
+
+---
+
+**Next**: Let's start building! Continue to the implementation section below.
+
+
+## 💻 Implementation Guide
+
+Now let's build the infrastructure step by step. Each step includes detailed explanations for beginners.
+
+### Step 1: Project Setup
+
+First, we need to set up our project structure and install tools.
+
+#### What We're Doing
+
+We're setting up:
+- Terraform for infrastructure provisioning
+- Ansible for configuration management
+- AWS CLI for cloud access
+- Project directory structure
+
+#### Commands Explained
+
+```bash
+# Install Terraform
+# On macOS:
+brew install terraform
+
+# On Ubuntu/Debian:
+wget -O- https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
+sudo apt update && sudo apt install terraform
+
+# Install Ansible
+pip3 install ansible
+
+# Install AWS CLI
+pip3 install awscli
+
+# Configure AWS credentials
+aws configure
+
+# Create project structure
+mkdir -p blockchain-iac/{terraform,ansible,scripts}
+cd blockchain-iac
+
+# Create Terraform structure
+mkdir -p terraform/{modules,environments}
+mkdir -p terraform/modules/{ethereum-node,ipfs-node,monitoring,networking}
+mkdir -p terraform/environments/{dev,staging,production}
+
+# Create Ansible structure
+mkdir -p ansible/{playbooks,roles,inventory}
+```
+
+**What each tool does:**
+
+<AccordionGroup>
+  <Accordion title="Terraform">
+    ```bash
+    terraform version
+    ```
+    
+    - Infrastructure provisioning tool
+    - Creates cloud resources
+    - Manages state
+    - Declarative syntax
+    
+    **Use case**: Create VPCs, instances, load balancers
+  </Accordion>
+  
+  <Accordion title="Ansible">
+    ```bash
+    ansible --version
+    ```
+    
+    - Configuration management tool
+    - Installs software
+    - Configures services
+    - Agentless (uses SSH)
+    
+    **Use case**: Install Geth, configure systemd services
+  </Accordion>
+  
+  <Accordion title="AWS CLI">

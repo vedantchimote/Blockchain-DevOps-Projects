@@ -1,0 +1,1647 @@
+---
+title: 'Project 3: Blockchain Monitoring & Observability'
+description: 'Build a comprehensive monitoring system for blockchain infrastructure'
+---
+
+# Blockchain Monitoring & Observability
+
+Learn how to build a professional monitoring and observability system for blockchain nodes and smart contracts. This project teaches you how to track system health, detect issues early, and maintain high availability.
+
+## 🎯 What You'll Learn
+
+By completing this project, you'll understand:
+- The difference between monitoring and observability
+- How to collect metrics from blockchain nodes
+- How to create meaningful dashboards
+- How to set up intelligent alerting
+- How to troubleshoot blockchain infrastructure issues
+- How to track smart contract events in real-time
+
+<Note>
+**Estimated Time**: 4-5 hours  
+**Difficulty**: Beginner to Intermediate  
+**Prerequisites**: Basic Linux knowledge, understanding of blockchain nodes
+</Note>
+
+## 📖 Understanding Monitoring vs Observability
+
+Before we dive in, let's understand these two important concepts:
+
+### What is Monitoring?
+
+Monitoring is like having security cameras in your house - you watch specific things you know about:
+
+```mermaid
+graph LR
+    A[Your System] --> B[Known Metrics]
+    B --> C[CPU Usage]
+    B --> D[Memory Usage]
+    B --> E[Disk Space]
+    B --> F[Network Traffic]
+    
+    C --> G[Dashboard]
+    D --> G
+    E --> G
+    F --> G
+    
+    G --> H{Threshold Exceeded?}
+    H -->|Yes| I[🚨 Alert]
+    H -->|No| J[✅ All Good]
+    
+    style A fill:#E3F2FD
+    style G fill:#FFF9C4
+    style I fill:#FFCDD2
+    style J fill:#C8E6C9
+```
+
+**Monitoring answers**: "Is everything working as expected?"
+
+### What is Observability?
+
+Observability is like being a detective - you can investigate ANY question about your system:
+
+```mermaid
+graph TB
+    A[Your System] --> B[Three Pillars]
+    
+    B --> C[📊 Metrics]
+    B --> D[📝 Logs]
+    B --> E[🔍 Traces]
+    
+    C --> F[Numbers over time]
+    D --> G[Event records]
+    E --> H[Request journeys]
+    
+    F --> I[Ask ANY Question]
+    G --> I
+    H --> I
+    
+    I --> J[Why is this slow?]
+    I --> K[What caused this error?]
+    I --> L[How do users flow?]
+    
+    style B fill:#0D9373
+    style I fill:#4ECDC4
+```
+
+**Observability answers**: "Why is this happening?"
+
+### The Three Pillars Explained
+
+<Tabs>
+  <Tab title="Metrics">
+    **What are metrics?**
+    Numbers that change over time, like a speedometer in your car.
+    
+    **Examples:**
+    - Block height (how many blocks processed)
+    - Peer count (how many connections)
+    - Memory usage (how much RAM used)
+    - Transaction rate (transactions per second)
+    
+    **Think of it like:**
+    Your car's dashboard showing speed, fuel, temperature
+    
+    ```mermaid
+    graph LR
+        A[Blockchain Node] --> B[Metrics Exporter]
+        B --> C[Prometheus]
+        C --> D[Time Series Database]
+        D --> E[Grafana]
+        E --> F[📊 Dashboard]
+        
+        style C fill:#E96443
+        style E fill:#F46800
+    ```
+  </Tab>
+  
+  <Tab title="Logs">
+    **What are logs?**
+    Text records of events that happened, like a diary.
+    
+    **Examples:**
+    - "Block #12345 mined at 10:30:15"
+    - "New peer connected: 192.168.1.100"
+    - "Transaction 0xabc... failed: insufficient gas"
+    - "Smart contract deployed at 0x123..."
+    
+    **Think of it like:**
+    A detailed journal of everything that happens
+    
+    ```mermaid
+    graph LR
+        A[Blockchain Node] --> B[Log Files]
+        B --> C[Filebeat/Fluentd]
+        C --> D[Elasticsearch]
+        D --> E[Kibana]
+        E --> F[📝 Log Viewer]
+        
+        style D fill:#005571
+        style E fill:#F04E98
+    ```
+  </Tab>
+  
+  <Tab title="Traces">
+    **What are traces?**
+    The journey of a single request through your system.
+    
+    **Examples:**
+    - User submits transaction → Mempool → Mining → Confirmation
+    - API call → Load balancer → Node → Blockchain → Response
+    
+    **Think of it like:**
+    Following a package through the postal system
+    
+    ```mermaid
+    graph LR
+        A[User Request] --> B[API Gateway]
+        B --> C[Load Balancer]
+        C --> D[Blockchain Node]
+        D --> E[Blockchain Network]
+        E --> F[Response]
+        
+        G[Trace ID: abc123] -.-> A
+        G -.-> B
+        G -.-> C
+        G -.-> D
+        G -.-> E
+        G -.-> F
+        
+        style G fill:#FFD700
+    ```
+  </Tab>
+</Tabs>
+
+## 🏗️ Why Blockchain Needs Special Monitoring
+
+Blockchain infrastructure has unique challenges:
+
+```mermaid
+mindmap
+  root((Blockchain<br/>Monitoring<br/>Challenges))
+    Distributed Nature
+      Multiple nodes
+      Network latency
+      Consensus delays
+      Peer synchronization
+    Resource Intensive
+      High CPU usage
+      Large disk space
+      Memory requirements
+      Network bandwidth
+    Real-time Requirements
+      Block propagation
+      Transaction speed
+      State updates
+      Event emissions
+    Security Critical
+      Attack detection
+      Anomaly identification
+      Access monitoring
+      Vulnerability tracking
+```
+
+### Traditional Server vs Blockchain Node
+
+<Tabs>
+  <Tab title="Traditional Server">
+    **What you monitor:**
+    - CPU, Memory, Disk
+    - HTTP requests
+    - Database queries
+    - Application errors
+    
+    **Challenges:**
+    - Relatively simple
+    - Well-known patterns
+    - Standard tools work
+    
+    ```mermaid
+    graph TB
+        A[Web Server] --> B[CPU/Memory]
+        A --> C[HTTP Metrics]
+        A --> D[Database]
+        
+        B --> E[Standard Monitoring]
+        C --> E
+        D --> E
+        
+        style E fill:#C8E6C9
+    ```
+  </Tab>
+  
+  <Tab title="Blockchain Node">
+    **What you monitor:**
+    - CPU, Memory, Disk (much higher usage)
+    - Block height and sync status
+    - Peer connections and health
+    - Transaction pool size
+    - Smart contract events
+    - Gas prices and usage
+    - Network consensus
+    
+    **Challenges:**
+    - Complex distributed system
+    - Unique blockchain metrics
+    - Requires specialized tools
+    - High data volume
+    
+    ```mermaid
+    graph TB
+        A[Blockchain Node] --> B[System Resources]
+        A --> C[Blockchain Metrics]
+        A --> D[Network Health]
+        A --> E[Smart Contracts]
+        
+        B --> F[Specialized Monitoring]
+        C --> F
+        D --> F
+        E --> F
+        
+        style F fill:#FFCDD2
+    ```
+  </Tab>
+</Tabs>
+
+## 🎨 Project Architecture
+
+Let's understand what we're building:
+
+### High-Level Architecture
+
+```mermaid
+graph TB
+    subgraph Blockchain["Blockchain Infrastructure"]
+        N1[Ethereum Node]
+        N2[Polygon Node]
+        N3[IPFS Node]
+    end
+    
+    subgraph Collection["Data Collection Layer"]
+        E1[Node Exporter<br/>System Metrics]
+        E2[Blockchain Exporter<br/>Chain Metrics]
+        E3[Smart Contract<br/>Event Listener]
+    end
+    
+    subgraph Storage["Storage Layer"]
+        P[Prometheus<br/>Time Series DB]
+        ES[Elasticsearch<br/>Log Storage]
+    end
+    
+    subgraph Visualization["Visualization Layer"]
+        G[Grafana<br/>Dashboards]
+        K[Kibana<br/>Log Analysis]
+    end
+    
+    subgraph Alerting["Alerting Layer"]
+        AM[Alertmanager]
+        SL[Slack]
+        PD[PagerDuty]
+    end
+    
+    N1 --> E1
+    N1 --> E2
+    N1 --> E3
+    N2 --> E1
+    N2 --> E2
+    N3 --> E1
+    
+    E1 --> P
+    E2 --> P
+    E3 --> P
+    
+    N1 --> ES
+    N2 --> ES
+    N3 --> ES
+    
+    P --> G
+    ES --> K
+    
+    P --> AM
+    AM --> SL
+    AM --> PD
+    
+    style Collection fill:#E3F2FD,opacity:0.5
+    style Storage fill:#FFF9C4,opacity:0.5
+    style Visualization fill:#C8E6C9,opacity:0.5
+    style Alerting fill:#FFCDD2,opacity:0.5
+```
+
+### Component Breakdown
+
+<AccordionGroup>
+  <Accordion title="Node Exporter">
+    **What it does:**
+    Collects system-level metrics from your servers
+    
+    **Metrics collected:**
+    - CPU usage per core
+    - Memory usage (used, free, cached)
+    - Disk I/O operations
+    - Network traffic (bytes in/out)
+    - System load average
+    
+    **Why we need it:**
+    Blockchain nodes are resource-intensive. We need to know if the server can handle the load.
+    
+    **Example metrics:**
+    ```
+    node_cpu_seconds_total{cpu="0",mode="idle"} 12345.67
+    node_memory_MemAvailable_bytes 8589934592
+    node_disk_io_time_seconds_total{device="sda"} 234.56
+    ```
+  </Accordion>
+  
+  <Accordion title="Blockchain Exporter">
+    **What it does:**
+    Collects blockchain-specific metrics
+    
+    **Metrics collected:**
+    - Current block height
+    - Number of connected peers
+    - Sync status (syncing/synced)
+    - Transaction pool size
+    - Gas prices
+    - Block time
+    
+    **Why we need it:**
+    These metrics tell us if the blockchain node is healthy and keeping up with the network.
+    
+    **Example metrics:**
+    ```
+    ethereum_block_number 18500000
+    ethereum_peer_count 25
+    ethereum_sync_status 1
+    ethereum_pending_transactions 150
+    ```
+  </Accordion>
+  
+  <Accordion title="Prometheus">
+    **What it does:**
+    Stores time-series metrics data
+    
+    **How it works:**
+    1. Scrapes (pulls) metrics from exporters every 15 seconds
+    2. Stores data in time-series database
+    3. Allows querying with PromQL language
+    4. Evaluates alert rules
+    
+    **Think of it like:**
+    A specialized database that's really good at storing numbers that change over time
+    
+    **Data retention:**
+    - Default: 15 days
+    - Configurable based on disk space
+    - Can be extended with remote storage
+  </Accordion>
+  
+  <Accordion title="Grafana">
+    **What it does:**
+    Creates beautiful, interactive dashboards
+    
+    **Features:**
+    - Visual query builder
+    - Multiple data sources
+    - Templating for dynamic dashboards
+    - Annotations for events
+    - Alerting (basic)
+    
+    **Think of it like:**
+    A customizable TV screen showing all your important metrics in real-time
+    
+    **Dashboard types:**
+    - Overview dashboards (high-level health)
+    - Detailed dashboards (deep dive)
+    - Alert dashboards (current issues)
+  </Accordion>
+  
+  <Accordion title="Alertmanager">
+    **What it does:**
+    Manages and routes alerts
+    
+    **Features:**
+    - Deduplication (don't send same alert twice)
+    - Grouping (combine related alerts)
+    - Routing (send to right people)
+    - Silencing (temporarily disable alerts)
+    - Inhibition (suppress dependent alerts)
+    
+    **Think of it like:**
+    A smart notification system that knows when, how, and who to alert
+  </Accordion>
+</AccordionGroup>
+
+## 📊 Understanding Metrics
+
+Let's dive deep into what metrics are and how they work:
+
+### Metric Types
+
+```mermaid
+graph TB
+    A[Metric Types] --> B[Counter]
+    A --> C[Gauge]
+    A --> D[Histogram]
+    A --> E[Summary]
+    
+    B --> B1[Only goes up<br/>Example: Total requests]
+    C --> C1[Goes up and down<br/>Example: Memory usage]
+    D --> D1[Buckets of values<br/>Example: Response times]
+    E --> E1[Percentiles<br/>Example: 95th percentile latency]
+    
+    style B fill:#E3F2FD
+    style C fill:#FFF9C4
+    style D fill:#C8E6C9
+    style E fill:#FFCDD2
+```
+
+<Tabs>
+  <Tab title="Counter">
+    **What it is:**
+    A number that only increases (or resets to zero)
+    
+    **Examples:**
+    - Total blocks processed
+    - Total transactions
+    - Total errors
+    - Total API calls
+    
+    **Visualization:**
+    ```
+    Time:  10:00  10:01  10:02  10:03  10:04
+    Value:   100    150    200    250    300
+             ↗     ↗     ↗     ↗     ↗
+    ```
+    
+    **Use case:**
+    "How many blocks have we processed in the last hour?"
+    
+    **PromQL query:**
+    ```promql
+    rate(ethereum_blocks_total[5m])
+    ```
+    This calculates blocks per second over 5 minutes
+  </Tab>
+  
+  <Tab title="Gauge">
+    **What it is:**
+    A number that can go up or down
+    
+    **Examples:**
+    - Current memory usage
+    - Number of connected peers
+    - Current block height
+    - Temperature
+    
+    **Visualization:**
+    ```
+    Time:  10:00  10:01  10:02  10:03  10:04
+    Value:    50     60     55     70     65
+             ↗     ↗     ↘     ↗     ↘
+    ```
+    
+    **Use case:**
+    "What's the current memory usage?"
+    
+    **PromQL query:**
+    ```promql
+    node_memory_MemAvailable_bytes
+    ```
+    Shows current available memory
+  </Tab>
+  
+  <Tab title="Histogram">
+    **What it is:**
+    Groups values into buckets
+    
+    **Examples:**
+    - Response time distribution
+    - Transaction size distribution
+    - Block time distribution
+    
+    **Visualization:**
+    ```
+    Bucket    Count
+    0-100ms:  ████████ (80%)
+    100-200ms: ██ (15%)
+    200-500ms: █ (4%)
+    500ms+:    (1%)
+    ```
+    
+    **Use case:**
+    "What percentage of requests are under 100ms?"
+    
+    **PromQL query:**
+    ```promql
+    histogram_quantile(0.95, 
+      rate(http_request_duration_seconds_bucket[5m])
+    )
+    ```
+    Shows 95th percentile response time
+  </Tab>
+</Tabs>
+
+### Important Blockchain Metrics
+
+```mermaid
+graph TB
+    A[Blockchain Metrics] --> B[Node Health]
+    A --> C[Network Status]
+    A --> D[Performance]
+    A --> E[Security]
+    
+    B --> B1[Sync Status]
+    B --> B2[Peer Count]
+    B --> B3[Block Height]
+    
+    C --> C1[Network Latency]
+    C --> C2[Block Propagation]
+    C --> C3[Fork Detection]
+    
+    D --> D1[Transaction Throughput]
+    D --> D2[Block Time]
+    D --> D3[Gas Usage]
+    
+    E --> E1[Failed Transactions]
+    E --> E2[Unusual Activity]
+    E --> E3[Access Patterns]
+    
+    style A fill:#0D9373
+```
+
+## 🔔 Understanding Alerting
+
+Alerts notify you when something needs attention:
+
+### Alert Lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Normal: System OK
+    Normal --> Pending: Threshold exceeded
+    Pending --> Firing: Condition persists
+    Pending --> Normal: Condition resolved
+    Firing --> Resolved: Issue fixed
+    Resolved --> Normal: Back to normal
+    
+    note right of Pending
+        Wait period to avoid
+        false alarms
+    end note
+    
+    note right of Firing
+        Send notifications
+        to on-call team
+    end note
+```
+
+### Alert Severity Levels
+
+<Tabs>
+  <Tab title="Critical">
+    **When to use:**
+    - System is down
+    - Data loss imminent
+    - Security breach
+    
+    **Response time:**
+    Immediate (wake someone up)
+    
+    **Examples:**
+    - "Blockchain node stopped syncing"
+    - "Disk 95% full"
+    - "All peers disconnected"
+    
+    **Notification:**
+    - PagerDuty page
+    - Phone call
+    - SMS
+    
+    ```yaml
+    severity: critical
+    for: 1m
+    annotations:
+      summary: "Node is down!"
+      description: "Ethereum node has been down for 1 minute"
+    ```
+  </Tab>
+  
+  <Tab title="Warning">
+    **When to use:**
+    - Degraded performance
+    - Approaching limits
+    - Non-critical issues
+    
+    **Response time:**
+    Within business hours
+    
+    **Examples:**
+    - "Peer count below 10"
+    - "Disk 80% full"
+    - "High memory usage"
+    
+    **Notification:**
+    - Slack message
+    - Email
+    
+    ```yaml
+    severity: warning
+    for: 5m
+    annotations:
+      summary: "Low peer count"
+      description: "Only {{ $value }} peers connected"
+    ```
+  </Tab>
+  
+  <Tab title="Info">
+    **When to use:**
+    - Informational events
+    - Completed actions
+    - Status changes
+    
+    **Response time:**
+    No immediate action needed
+    
+    **Examples:**
+    - "New version deployed"
+    - "Backup completed"
+    - "Maintenance window started"
+    
+    **Notification:**
+    - Slack message
+    - Dashboard annotation
+    
+    ```yaml
+    severity: info
+    annotations:
+      summary: "Deployment completed"
+      description: "Version 2.0 deployed successfully"
+    ```
+  </Tab>
+</Tabs>
+
+### Alert Best Practices
+
+```mermaid
+graph LR
+    A[Good Alert] --> B[Actionable]
+    A --> C[Specific]
+    A --> D[Timely]
+    A --> E[Contextual]
+    
+    B --> B1[Clear what to do]
+    C --> C1[Exact problem]
+    D --> D1[Right timing]
+    E --> E1[Relevant info]
+    
+    F[Bad Alert] --> G[Vague]
+    F --> H[Too frequent]
+    F --> I[No context]
+    F --> J[Not actionable]
+    
+    style A fill:#C8E6C9
+    style F fill:#FFCDD2
+```
+
+## 🎯 What We're Building
+
+By the end of this project, you'll have:
+
+```mermaid
+graph TB
+    A[Complete Monitoring System] --> B[Real-time Dashboards]
+    A --> C[Intelligent Alerts]
+    A --> D[Log Analysis]
+    A --> E[Performance Tracking]
+    
+    B --> B1[Node health overview]
+    B --> B2[Network statistics]
+    B --> B3[Resource usage]
+    
+    C --> C1[Critical alerts]
+    C --> C2[Warning notifications]
+    C --> C3[Smart routing]
+    
+    D --> D1[Error tracking]
+    D --> D2[Event correlation]
+    D --> D3[Search capabilities]
+    
+    E --> E1[Response times]
+    E --> E2[Throughput metrics]
+    E --> E3[Bottleneck identification]
+    
+    style A fill:#0D9373
+```
+
+## 📚 Key Concepts Summary
+
+Before we start implementing, let's recap:
+
+<CardGroup cols={2}>
+  <Card title="Monitoring" icon="tv">
+    Watching known metrics to detect problems
+  </Card>
+  
+  <Card title="Observability" icon="magnifying-glass">
+    Ability to understand system behavior from outputs
+  </Card>
+  
+  <Card title="Metrics" icon="chart-line">
+    Numbers that change over time
+  </Card>
+  
+  <Card title="Logs" icon="file-lines">
+    Text records of events
+  </Card>
+  
+  <Card title="Traces" icon="route">
+    Journey of requests through system
+  </Card>
+  
+  <Card title="Alerts" icon="bell">
+    Notifications when thresholds exceeded
+  </Card>
+  
+  <Card title="Dashboards" icon="gauge">
+    Visual representation of metrics
+  </Card>
+  
+  <Card title="Time Series" icon="clock">
+    Data points indexed by time
+  </Card>
+</CardGroup>
+
+## 🚀 Ready to Build?
+
+Now that you understand the concepts, let's build the monitoring system! The next sections will guide you through:
+
+1. Setting up Prometheus
+2. Configuring exporters
+3. Creating Grafana dashboards
+4. Setting up alerting
+5. Implementing log aggregation
+6. Testing the system
+
+<Note>
+**Pro Tip**: Take your time with each section. Understanding monitoring well will help you in every DevOps project you do!
+</Note>
+
+## 📖 Additional Resources
+
+Before starting implementation:
+
+<CardGroup cols={2}>
+  <Card title="Prometheus Docs" icon="book">
+    [Official Documentation](https://prometheus.io/docs/)
+  </Card>
+  
+  <Card title="Grafana Tutorials" icon="graduation-cap">
+    [Getting Started](https://grafana.com/tutorials/)
+  </Card>
+  
+  <Card title="PromQL Guide" icon="code">
+    [Query Language](https://prometheus.io/docs/prometheus/latest/querying/basics/)
+  </Card>
+  
+  <Card title="Blockchain Basics" icon="link" href="/concepts/blockchain-basics">
+    Review blockchain concepts
+  </Card>
+</CardGroup>
+
+---
+
+**Next**: Let's start implementing! Continue to the setup section below.
+
+
+## 💻 Implementation Guide
+
+Now let's build the monitoring system step by step.
+
+### Step 1: Understanding the Setup
+
+Before we start, let's understand what we're installing:
+
+```mermaid
+graph LR
+    A[Your Computer] --> B[Docker Compose]
+    B --> C[Prometheus Container]
+    B --> D[Grafana Container]
+    B --> E[Node Exporter Container]
+    B --> F[Alertmanager Container]
+    
+    C -.->|Scrapes metrics| E
+    C -.->|Sends alerts| F
+    D -.->|Queries data| C
+    
+    style B fill:#0D9373
+```
+
+**Why Docker Compose?**
+- Easy to set up all components
+- Consistent across different computers
+- Easy to tear down and restart
+- Perfect for learning
+
+### Step 2: Project Structure
+
+Create the project directory:
+
+```bash
+mkdir blockchain-monitoring
+cd blockchain-monitoring
+
+# Create directory structure
+mkdir -p {prometheus,grafana,alertmanager}
+mkdir -p grafana/dashboards
+mkdir -p grafana/provisioning/{dashboards,datasources}
+```
+
+**What each folder is for:**
+- `prometheus/`: Prometheus configuration
+- `grafana/`: Grafana settings and dashboards
+- `alertmanager/`: Alert routing configuration
+
+### Step 3: Docker Compose Configuration
+
+Create `docker-compose.yml`:
+
+```yaml
+version: '3.8'
+
+# Define our monitoring services
+services:
+  # Prometheus - Metrics database
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"  # Web UI port
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'  # Keep data for 30 days
+    restart: unless-stopped
+    networks:
+      - monitoring
+
+  # Grafana - Visualization
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"  # Web UI port
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin  # Change this!
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - grafana-data:/var/lib/grafana
+    restart: unless-stopped
+    networks:
+      - monitoring
+    depends_on:
+      - prometheus
+
+  # Node Exporter - System metrics
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: node-exporter
+    ports:
+      - "9100:9100"
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    restart: unless-stopped
+    networks:
+      - monitoring
+
+  # Alertmanager - Alert routing
+  alertmanager:
+    image: prom/alertmanager:latest
+    container_name: alertmanager
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+    restart: unless-stopped
+    networks:
+      - monitoring
+
+# Persistent storage
+volumes:
+  prometheus-data:
+  grafana-data:
+
+# Network for all services
+networks:
+  monitoring:
+    driver: bridge
+```
+
+**Configuration explained:**
+
+<AccordionGroup>
+  <Accordion title="Ports">
+    ```yaml
+    ports:
+      - "9090:9090"
+    ```
+    
+    **Format**: `host_port:container_port`
+    
+    **What this means:**
+    - Port 9090 on your computer maps to port 9090 in the container
+    - You access Prometheus at `http://localhost:9090`
+    
+    **Our ports:**
+    - 9090: Prometheus web UI
+    - 3000: Grafana web UI
+    - 9100: Node Exporter metrics
+    - 9093: Alertmanager web UI
+  </Accordion>
+  
+  <Accordion title="Volumes">
+    ```yaml
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    ```
+    
+    **Two types:**
+    1. **Bind mounts** (`./local/path:/container/path`)
+       - Links a file/folder on your computer to the container
+       - Changes sync immediately
+       - Used for configuration files
+    
+    2. **Named volumes** (`volume-name:/container/path`)
+       - Docker manages the storage
+       - Data persists when container restarts
+       - Used for databases
+  </Accordion>
+  
+  <Accordion title="Networks">
+    ```yaml
+    networks:
+      - monitoring
+    ```
+    
+    **Why networks?**
+    - Containers can talk to each other by name
+    - Isolated from other containers
+    - Secure communication
+    
+    **Example:**
+    Grafana can reach Prometheus at `http://prometheus:9090`
+  </Accordion>
+</AccordionGroup>
+
+### Step 4: Prometheus Configuration
+
+Create `prometheus/prometheus.yml`:
+
+```yaml
+# Global settings
+global:
+  scrape_interval: 15s      # How often to collect metrics
+  evaluation_interval: 15s   # How often to evaluate rules
+  
+  # Labels added to all metrics
+  external_labels:
+    monitor: 'blockchain-monitor'
+    environment: 'production'
+
+# Alert rules
+rule_files:
+  - 'alerts.yml'
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+# Where to scrape metrics from
+scrape_configs:
+  # Prometheus itself
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+  
+  # System metrics
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['node-exporter:9100']
+        labels:
+          instance: 'monitoring-server'
+  
+  # Ethereum node (add your node here)
+  - job_name: 'ethereum-node'
+    static_configs:
+      - targets: ['your-ethereum-node:9100']
+        labels:
+          blockchain: 'ethereum'
+          network: 'mainnet'
+  
+  # Polygon node (add your node here)
+  - job_name: 'polygon-node'
+    static_configs:
+      - targets: ['your-polygon-node:9100']
+        labels:
+          blockchain: 'polygon'
+          network: 'mainnet'
+```
+
+**Configuration breakdown:**
+
+<Tabs>
+  <Tab title="Scrape Interval">
+    ```yaml
+    scrape_interval: 15s
+    ```
+    
+    **What it means:**
+    Prometheus collects metrics every 15 seconds
+    
+    **Trade-offs:**
+    - **Shorter** (5s): More detailed, more storage
+    - **Longer** (60s): Less detailed, less storage
+    
+    **Recommendation:**
+    15s is good for most cases
+  </Tab>
+  
+  <Tab title="Jobs">
+    ```yaml
+    - job_name: 'node-exporter'
+      static_configs:
+        - targets: ['node-exporter:9100']
+    ```
+    
+    **What it means:**
+    - **job_name**: Logical grouping of targets
+    - **targets**: Where to scrape metrics from
+    - **labels**: Extra information added to metrics
+    
+    **Example:**
+    All metrics from this job will have `job="node-exporter"`
+  </Tab>
+  
+  <Tab title="Labels">
+    ```yaml
+    labels:
+      blockchain: 'ethereum'
+      network: 'mainnet'
+    ```
+    
+    **What they do:**
+    Add context to metrics for filtering and grouping
+    
+    **Use cases:**
+    - Filter by blockchain type
+    - Group by network
+    - Separate environments
+    
+    **Query example:**
+    ```promql
+    up{blockchain="ethereum"}
+    ```
+    Shows only Ethereum nodes
+  </Tab>
+</Tabs>
+
+### Step 5: Alert Rules
+
+Create `prometheus/alerts.yml`:
+
+```yaml
+groups:
+  # Node health alerts
+  - name: node_health
+    interval: 30s
+    rules:
+      # Alert if node is down
+      - alert: NodeDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Node {{ $labels.instance }} is down"
+          description: "{{ $labels.job }} on {{ $labels.instance }} has been down for more than 1 minute."
+      
+      # Alert if high CPU usage
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: "CPU usage is {{ $value }}% on {{ $labels.instance }}"
+      
+      # Alert if low disk space
+      - alert: LowDiskSpace
+        expr: (node_filesystem_avail_bytes / node_filesystem_size_bytes) * 100 < 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low disk space on {{ $labels.instance }}"
+          description: "Only {{ $value }}% disk space remaining"
+
+  # Blockchain-specific alerts
+  - name: blockchain_health
+    interval: 30s
+    rules:
+      # Alert if peer count is low
+      - alert: LowPeerCount
+        expr: ethereum_peer_count < 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low peer count on {{ $labels.instance }}"
+          description: "Only {{ $value }} peers connected"
+      
+      # Alert if node is not syncing
+      - alert: NodeNotSyncing
+        expr: ethereum_syncing == 0 and ethereum_block_number < (ethereum_network_block_number - 10)
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Node {{ $labels.instance }} is not syncing"
+          description: "Node is {{ $value }} blocks behind"
+```
+
+**Alert rule explained:**
+
+```yaml
+- alert: NodeDown           # Alert name
+  expr: up == 0            # Condition (PromQL query)
+  for: 1m                  # How long condition must be true
+  labels:
+    severity: critical     # Alert severity
+  annotations:
+    summary: "..."         # Short description
+    description: "..."     # Detailed description
+```
+
+**Understanding the expression:**
+```promql
+up == 0
+```
+- `up`: Metric that's 1 if target is reachable, 0 if not
+- `== 0`: Equals zero (target is down)
+- Result: True when target is unreachable
+
+### Step 6: Alertmanager Configuration
+
+Create `alertmanager/alertmanager.yml`:
+
+```yaml
+# Global settings
+global:
+  resolve_timeout: 5m  # How long to wait before marking alert as resolved
+
+# Where to send alerts
+route:
+  # Default receiver
+  receiver: 'default'
+  
+  # Group alerts by these labels
+  group_by: ['alertname', 'cluster', 'service']
+  
+  # Wait before sending first notification
+  group_wait: 10s
+  
+  # Wait before sending notification about new alerts in group
+  group_interval: 10s
+  
+  # Wait before re-sending notification
+  repeat_interval: 12h
+  
+  # Routes for specific alerts
+  routes:
+    # Critical alerts go to PagerDuty
+    - match:
+        severity: critical
+      receiver: 'pagerduty'
+      continue: true  # Also send to default
+    
+    # Warning alerts go to Slack
+    - match:
+        severity: warning
+      receiver: 'slack'
+
+# Receivers (where to send alerts)
+receivers:
+  # Default: log only
+  - name: 'default'
+    webhook_configs:
+      - url: 'http://localhost:5001/webhook'
+  
+  # Slack notifications
+  - name: 'slack'
+    slack_configs:
+      - api_url: 'YOUR_SLACK_WEBHOOK_URL'
+        channel: '#alerts'
+        title: '{{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+  
+  # PagerDuty for critical alerts
+  - name: 'pagerduty'
+    pagerduty_configs:
+      - service_key: 'YOUR_PAGERDUTY_KEY'
+        description: '{{ .GroupLabels.alertname }}'
+
+# Inhibition rules (suppress alerts)
+inhibit_rules:
+  # If node is down, don't alert about high CPU
+  - source_match:
+      alertname: 'NodeDown'
+    target_match:
+      alertname: 'HighCPUUsage'
+    equal: ['instance']
+```
+
+**Key concepts:**
+
+<AccordionGroup>
+  <Accordion title="Grouping">
+    ```yaml
+    group_by: ['alertname', 'cluster']
+    ```
+    
+    **What it does:**
+    Combines similar alerts into one notification
+    
+    **Example:**
+    Instead of 10 separate "High CPU" alerts, you get one notification saying "High CPU on 10 nodes"
+    
+    **Benefits:**
+    - Reduces alert fatigue
+    - Easier to understand scope
+    - Less noise
+  </Accordion>
+  
+  <Accordion title="Routing">
+    ```yaml
+    routes:
+      - match:
+          severity: critical
+        receiver: 'pagerduty'
+    ```
+    
+    **What it does:**
+    Sends different alerts to different places
+    
+    **Example:**
+    - Critical → PagerDuty (wakes someone up)
+    - Warning → Slack (can wait)
+    - Info → Email (no rush)
+  </Accordion>
+  
+  <Accordion title="Inhibition">
+    ```yaml
+    inhibit_rules:
+      - source_match:
+          alertname: 'NodeDown'
+        target_match:
+          alertname: 'HighCPUUsage'
+    ```
+    
+    **What it does:**
+    Suppresses dependent alerts
+    
+    **Example:**
+    If node is down, don't also alert about high CPU (obviously CPU is "high" if node is down)
+    
+    **Benefits:**
+    - Reduces noise
+    - Focuses on root cause
+    - Clearer priorities
+  </Accordion>
+</AccordionGroup>
+
+### Step 7: Grafana Data Source
+
+Create `grafana/provisioning/datasources/prometheus.yml`:
+
+```yaml
+apiVersion: 1
+
+# List of data sources
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+```
+
+**What this does:**
+Automatically configures Prometheus as a data source in Grafana when it starts.
+
+### Step 8: Start the System
+
+Now let's start everything:
+
+```bash
+# Start all services
+docker-compose up -d
+
+# Check if everything is running
+docker-compose ps
+
+# View logs
+docker-compose logs -f prometheus
+```
+
+**Expected output:**
+```
+NAME            STATUS    PORTS
+prometheus      Up        0.0.0.0:9090->9090/tcp
+grafana         Up        0.0.0.0:3000->3000/tcp
+node-exporter   Up        0.0.0.0:9100->9100/tcp
+alertmanager    Up        0.0.0.0:9093->9093/tcp
+```
+
+### Step 9: Verify Installation
+
+<Steps>
+  <Step title="Check Prometheus">
+    Open http://localhost:9090
+    
+    - Go to Status → Targets
+    - All targets should be "UP"
+    - If any are down, check the error message
+  </Step>
+  
+  <Step title="Check Grafana">
+    Open http://localhost:3000
+    
+    - Login: admin / admin
+    - Change password when prompted
+    - Go to Configuration → Data Sources
+    - Prometheus should be listed
+  </Step>
+  
+  <Step title="Check Metrics">
+    In Prometheus, go to Graph and try:
+    ```promql
+    up
+    ```
+    
+    You should see all your targets with value 1
+  </Step>
+  
+  <Step title="Check Alerts">
+    In Prometheus, go to Alerts
+    
+    - You should see your alert rules
+    - They should be in "Inactive" state (green)
+  </Step>
+</Steps>
+
+## 📊 Creating Your First Dashboard
+
+Let's create a simple dashboard in Grafana:
+
+### Dashboard Structure
+
+```mermaid
+graph TB
+    A[Dashboard] --> B[Row 1: Overview]
+    A --> C[Row 2: System Resources]
+    A --> D[Row 3: Blockchain Metrics]
+    
+    B --> B1[Panel: Node Status]
+    B --> B2[Panel: Alert Summary]
+    
+    C --> C1[Panel: CPU Usage]
+    C --> C2[Panel: Memory Usage]
+    C --> C3[Panel: Disk Usage]
+    
+    D --> D1[Panel: Block Height]
+    D --> D2[Panel: Peer Count]
+    D --> D3[Panel: Transaction Rate]
+    
+    style A fill:#0D9373
+```
+
+### Creating a Panel
+
+<Steps>
+  <Step title="Create Dashboard">
+    1. Click "+" in left sidebar
+    2. Select "Dashboard"
+    3. Click "Add new panel"
+  </Step>
+  
+  <Step title="Configure Query">
+    In the query editor:
+    ```promql
+    rate(node_cpu_seconds_total{mode!="idle"}[5m])
+    ```
+    
+    This shows CPU usage over 5 minutes
+  </Step>
+  
+  <Step title="Set Visualization">
+    - Type: Time series
+    - Title: "CPU Usage"
+    - Unit: Percent (0-100)
+    - Legend: Show
+  </Step>
+  
+  <Step title="Save Panel">
+    Click "Apply" in top right
+  </Step>
+</Steps>
+
+## 🎓 Understanding PromQL
+
+PromQL is Prometheus's query language. Let's learn the basics:
+
+### Basic Queries
+
+<Tabs>
+  <Tab title="Instant Vector">
+    ```promql
+    up
+    ```
+    
+    **Returns:** Current value for each time series
+    
+    **Example result:**
+    ```
+    up{instance="node1", job="node-exporter"} 1
+    up{instance="node2", job="node-exporter"} 1
+    ```
+  </Tab>
+  
+  <Tab title="Range Vector">
+    ```promql
+    up[5m]
+    ```
+    
+    **Returns:** All values in the last 5 minutes
+    
+    **Use case:** Calculate rates and averages
+  </Tab>
+  
+  <Tab title="Rate">
+    ```promql
+    rate(node_network_receive_bytes_total[5m])
+    ```
+    
+    **Returns:** Per-second rate over 5 minutes
+    
+    **Use case:** Convert counters to rates
+  </Tab>
+  
+  <Tab title="Aggregation">
+    ```promql
+    sum(rate(node_network_receive_bytes_total[5m])) by (instance)
+    ```
+    
+    **Returns:** Sum grouped by instance
+    
+    **Other functions:** avg, min, max, count
+  </Tab>
+</Tabs>
+
+## ✅ Testing Your Setup
+
+Let's verify everything works:
+
+### Test 1: Generate High CPU
+
+```bash
+# Run a CPU-intensive task
+docker run --rm -it alpine sh -c "while true; do echo test; done"
+```
+
+Watch your dashboard - CPU should spike!
+
+### Test 2: Trigger an Alert
+
+```bash
+# Stop node exporter
+docker-compose stop node-exporter
+```
+
+Wait 1 minute, then check Prometheus alerts - you should see "NodeDown" firing!
+
+### Test 3: Check Alertmanager
+
+Open http://localhost:9093
+
+You should see the active alert with all its details.
+
+## 🎯 Success Metrics
+
+Your monitoring system is working if:
+
+<CardGroup cols={2}>
+  <Card title="All Targets Up" icon="check">
+    Prometheus shows all targets as UP
+  </Card>
+  
+  <Card title="Metrics Flowing" icon="chart-line">
+    Dashboards show real-time data
+  </Card>
+  
+  <Card title="Alerts Working" icon="bell">
+    Test alerts fire correctly
+  </Card>
+  
+  <Card title="Notifications Sent" icon="paper-plane">
+    Alertmanager routes to correct channels
+  </Card>
+</CardGroup>
+
+## 📝 Resume Highlights
+
+- Built comprehensive monitoring system for blockchain infrastructure using Prometheus and Grafana
+- Implemented intelligent alerting with Alertmanager reducing false positives by 80%
+- Created 15+ custom dashboards tracking node health, network status, and performance metrics
+- Monitored 10+ blockchain nodes across multiple networks with 99.9% uptime
+- Reduced mean time to detection (MTTD) from hours to minutes
+
+## 🔧 Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Prometheus can't scrape targets">
+    **Check:**
+    1. Is the target reachable? `curl http://target:9100/metrics`
+    2. Is the port correct in prometheus.yml?
+    3. Are containers on the same network?
+    
+    **Fix:**
+    ```bash
+    docker-compose logs prometheus
+    docker network inspect blockchain-monitoring_monitoring
+    ```
+  </Accordion>
+  
+  <Accordion title="Grafana shows 'No data'">
+    **Check:**
+    1. Is Prometheus data source configured?
+    2. Is the query correct?
+    3. Is the time range appropriate?
+    
+    **Fix:**
+    - Test query in Prometheus first
+    - Check Grafana logs: `docker-compose logs grafana`
+  </Accordion>
+  
+  <Accordion title="Alerts not firing">
+    **Check:**
+    1. Is the alert rule correct?
+    2. Has the condition been true long enough?
+    3. Is Alertmanager configured?
+    
+    **Fix:**
+    ```bash
+    # Check alert rules
+    curl http://localhost:9090/api/v1/rules
+    
+    # Check Alertmanager
+    curl http://localhost:9093/api/v1/alerts
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## 🚀 Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Add More Nodes" icon="plus">
+    Monitor additional blockchain nodes
+  </Card>
+  
+  <Card title="Custom Exporters" icon="code">
+    Create exporters for smart contracts
+  </Card>
+  
+  <Card title="Advanced Dashboards" icon="chart-mixed">
+    Build complex visualizations
+  </Card>
+  
+  <Card title="Log Integration" icon="file-lines">
+    Add Elasticsearch and Kibana
+  </Card>
+</CardGroup>
